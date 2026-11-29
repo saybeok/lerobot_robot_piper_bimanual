@@ -1,0 +1,14 @@
+PiPER V3 for LeRobot - independent community integration
+
+Original integration code, tests and documentation were developed for this
+project with substantial AI assistance. This package is not endorsed by
+AgileX Robotics, Hugging Face or WeGo Robotics.
+
+Dependencies are not vendored and retain their own licenses:
+- AgileX piper_sdk 0.7.0a1: MIT, Agilex Robotics Co., Ltd.
+- Hugging Face LeRobot 0.7.0: Apache-2.0.
+- python-can 4.6.1: LGPL-3.0-only.
+
+Package names and product names identify interoperability targets. Upstream
+source URLs and exact revisions are recorded in the documentation. Third-party
+source files and customer data are not included in this source package.

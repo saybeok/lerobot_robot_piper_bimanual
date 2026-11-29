@@ -1,0 +1,36 @@
+name: Software checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+      - name: Install CPU-only PyTorch
+        run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+      - name: Install plugin and development dependencies
+        run: python -m pip install -e '.[cli,dev]'
+      - name: Lint Python source and tests
+        run: ruff check src tests
+      - name: Check Python formatting
+        run: ruff format --check src tests
+      - name: Run offline regression tests
+        timeout-minutes: 5
+        run: python -m pytest -q
+      - name: Run synthetic bimanual demonstration
+        timeout-minutes: 1
+        run: piper-v3-mock-demo --seconds 2 --fps 30
+      - name: Build wheel and source distribution
+        timeout-minutes: 5
+        run: python -m build

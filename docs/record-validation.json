@@ -1,0 +1,35 @@
+{
+  "robot_type": "bi_piper_v3_follower",
+  "fps": 30,
+  "total_frames": 60,
+  "episodes": 1,
+  "action_shape": [
+    60,
+    14
+  ],
+  "state_shape": [
+    60,
+    14
+  ],
+  "ordered_names": [
+    "left.joint_1.pos",
+    "left.joint_2.pos",
+    "left.joint_3.pos",
+    "left.joint_4.pos",
+    "left.joint_5.pos",
+    "left.joint_6.pos",
+    "left.gripper.pos",
+    "right.joint_1.pos",
+    "right.joint_2.pos",
+    "right.joint_3.pos",
+    "right.joint_4.pos",
+    "right.joint_5.pos",
+    "right.joint_6.pos",
+    "right.gripper.pos"
+  ],
+  "all_finite": true,
+  "static_mock_action_matches_state": true,
+  "actual_lerobot_reload": true,
+  "hardware": false,
+  "cameras": false
+}

@@ -1,0 +1,83 @@
+# Data and API contract
+
+## Device registration
+
+Distribution/import module: `lerobot_robot_piper_v3`.
+
+| CLI type | Config | Device |
+| --- | --- | --- |
+| `piper_v3_leader` | `PiperV3LeaderConfig` | `PiperV3Leader` |
+| `piper_v3_follower` | `PiperV3FollowerConfig` | `PiperV3Follower` |
+| `bi_piper_v3_leader` | `BiPiperV3LeaderConfig` | `BiPiperV3Leader` |
+| `bi_piper_v3_follower` | `BiPiperV3FollowerConfig` | `BiPiperV3Follower` |
+
+Config and device live together in `devices.py` and are exported from
+`__init__.py`, following LeRobot's auto-discovery rules. Type names are
+distinct from existing `piper_leader`/`piper_follower` registrations.
+
+## Exact bimanual order
+
+1. `left.joint_1.pos`
+2. `left.joint_2.pos`
+3. `left.joint_3.pos`
+4. `left.joint_4.pos`
+5. `left.joint_5.pos`
+6. `left.joint_6.pos`
+7. `left.gripper.pos`
+8. `right.joint_1.pos`
+9. `right.joint_2.pos`
+10. `right.joint_3.pos`
+11. `right.joint_4.pos`
+12. `right.joint_5.pos`
+13. `right.joint_6.pos`
+14. `right.gripper.pos`
+
+Six joints are in degrees, gripper in opening mm. Single-arm keys omit the
+`left.`/`right.` prefix. This mixed-unit contract must be respected by learned
+policy normalization and downstream consumers. Existing WeGo percentage-based
+datasets are not interchangeable without an explicit conversion.
+
+## Leader versus follower
+
+Leader action comes from master control messages 155/156/157/159, not slave
+position feedback. Leader role is a prerequisite, never set by this plugin.
+Follower state comes from real feedback 2A5/2A6/2A7/2A8. The first does not prove
+the second physically reached a target. Control/config frames from the leader
+are never blindly forwarded.
+
+The controller reads each side in sequence. `max_joint_skew_s` bounds local
+receive-time spread, not simultaneous hardware measurements. A common
+LeRobot frame index is not a common sensor exposure clock.
+
+## Action recording fidelity
+
+In the inspected LeRobot 0.7.0 `lerobot_record.py`, the recorder logs the
+processor's action values rather than `_sent_action` returned by the robot.
+Therefore this plugin never performs hidden rate/range clipping in
+`send_action()`. Invalid targets cause a fault before target transmission.
+Accepted targets are returned in declared feature order. SDK encoding rounds
+them to integer millidegrees/micrometres, at most half a least-significant
+unit away from the floating target. A future smoothing/rate limiter must
+live in a recorder-visible processor or a recorder that stores applied targets.
+
+Master gripper calibration is a declared affine transform in
+`get_action()`: `width_mm = raw_width_mm * scale + offset_mm`. It is visible to
+the recorder and configurable per side. It does not redefine hardware zero.
+
+## Cameras
+
+Follower config takes a standard `dict[str, CameraConfig]`, shared by the
+bimanual device. Distinct camera names produce distinct image features.
+Each camera must provide RGB uint8 frames with the declared `(height,width,3)`
+shape and nonblocking `read_latest(max_age_ms)` support. The plugin refuses a
+blocking base-class fallback. `camera_max_age_ms=250` by default. It does not
+guarantee exposure-time alignment among cameras or with CAN feedback.
+
+## Source/API versions
+
+- [PiPER V3 API](https://github.com/agilexrobotics/piper_sdk/blob/0.7.0a1/piper_sdk/interface/piper_interface_v3.py)
+- [PiPER inherited interface](https://github.com/agilexrobotics/piper_sdk/blob/0.7.0a1/piper_sdk/interface/piper_interface_v2.py)
+- [PiPER transport](https://github.com/agilexrobotics/piper_sdk/blob/0.7.0a1/piper_sdk/hardware_port/can_encapsulation_v0_4_0.py)
+- [LeRobot record implementation](https://github.com/huggingface/lerobot/blob/v0.7.0/src/lerobot/scripts/lerobot_record.py)
+- [LeRobot camera interface](https://github.com/huggingface/lerobot/blob/v0.7.0/src/lerobot/cameras/camera.py)
+- [LeRobot device discovery](https://github.com/huggingface/lerobot/blob/v0.7.0/src/lerobot/utils/import_utils.py)

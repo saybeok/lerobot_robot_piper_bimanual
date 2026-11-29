@@ -1,0 +1,60 @@
+{
+  "plugin_version": "0.1.0a1",
+  "validation_date": "2026-11-29",
+  "python": "3.12.14",
+  "lerobot": "0.7.0",
+  "piper_sdk": "0.7.0a1",
+  "python_can": "4.6.1",
+  "pytest": {
+    "passed": 86,
+    "failed": 0,
+    "seconds": 5.21
+  },
+  "ruff": "passed",
+  "pip_check": "passed",
+  "native_cli_mock_teleoperate": {
+    "frames": 60,
+    "fps": 30,
+    "seconds": 2,
+    "exit_code": 0
+  },
+  "native_cli_mock_record": {
+    "robot_type": "bi_piper_v3_follower",
+    "fps": 30,
+    "total_frames": 60,
+    "episodes": 1,
+    "action_shape": [
+      60,
+      14
+    ],
+    "state_shape": [
+      60,
+      14
+    ],
+    "ordered_names": [
+      "left.joint_1.pos",
+      "left.joint_2.pos",
+      "left.joint_3.pos",
+      "left.joint_4.pos",
+      "left.joint_5.pos",
+      "left.joint_6.pos",
+      "left.gripper.pos",
+      "right.joint_1.pos",
+      "right.joint_2.pos",
+      "right.joint_3.pos",
+      "right.joint_4.pos",
+      "right.joint_5.pos",
+      "right.joint_6.pos",
+      "right.gripper.pos"
+    ],
+    "all_finite": true,
+    "static_mock_action_matches_state": true,
+    "actual_lerobot_reload": true,
+    "hardware": false,
+    "cameras": false
+  },
+  "physical_robots_tested": false,
+  "physical_cameras_tested": false,
+  "github_published": false,
+  "pypi_published": false
+}
