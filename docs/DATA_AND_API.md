@@ -34,8 +34,8 @@ distinct from existing `piper_leader`/`piper_follower` registrations.
 
 Six joints are in degrees, gripper in opening mm. Single-arm keys omit the
 `left.`/`right.` prefix. This mixed-unit contract must be respected by learned
-policy normalization and downstream consumers. Existing WeGo percentage-based
-datasets are not interchangeable without an explicit conversion.
+policy normalization and downstream consumers. Percentage-based and radian
+datasets require an explicit conversion before use.
 
 ## Leader versus follower
 
@@ -50,6 +50,12 @@ receive-time spread, not simultaneous hardware measurements. A common
 LeRobot frame index is not a common sensor exposure clock.
 
 ## Action recording fidelity
+
+`piper-v3-record` stores the targets returned by `Robot.send_action()` alongside
+the preceding observation. It pauses target transmission around save/reset,
+and the stored timestamps use LeRobot's nominal frame-index/FPS convention.
+Timing overruns are counted in the session report. They are not hardware
+capture timestamps.
 
 In the inspected LeRobot 0.7.0 `lerobot_record.py`, the recorder logs the
 processor's action values rather than `_sent_action` returned by the robot.
@@ -72,6 +78,35 @@ Each camera must provide RGB uint8 frames with the declared `(height,width,3)`
 shape and nonblocking `read_latest(max_age_ms)` support. The plugin refuses a
 blocking base-class fallback. `camera_max_age_ms=250` by default. It does not
 guarantee exposure-time alignment among cameras or with CAN feedback.
+
+## Dataset and policy contracts
+
+LeRobot's `meta/info.json` retains the upstream format. PiPER-specific values
+live in `meta/piper_v3_contract.json` so typed metadata readers do not discard
+them. The contract includes:
+
+```json
+{
+  "piper_v3_schema_version": 1,
+  "piper_v3_units": {
+    "joint_position": "degree",
+    "gripper_position": "mm"
+  },
+  "piper_v3_action_semantics": "absolute_targets"
+}
+```
+
+The recorder also records data source, dataset identifier and timestamp
+semantics. A separate session marker records whether the writer finalized;
+an interrupted save requiring inspection cannot be silently resumed. A local
+lock prevents two cooperating recorders from writing the same dataset.
+
+The execution tools verify ordered names, feature shapes, units and FPS before
+connecting to CAN. A policy prepared with `piper-v3-prepare-policy` includes
+the dataset contract fingerprint beside its normal LeRobot checkpoint files.
+Rollout checks the fingerprint and loads the saved pre/postprocessors, including
+normalization, before opening devices. Prepare the new checkpoint again after
+resuming training. The training helper performs this step automatically.
 
 ## Source/API versions
 

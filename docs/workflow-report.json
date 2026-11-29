@@ -1,0 +1,110 @@
+{
+  "hardware_opened": false,
+  "data_source": "synthetic",
+  "checks": {
+    "record": {
+      "exit_code": 0,
+      "seconds": 6.866,
+      "log": "record.log"
+    },
+    "resume": {
+      "exit_code": 0,
+      "seconds": 5.079,
+      "log": "resume.log"
+    },
+    "dataset_reload": {
+      "episodes": 3,
+      "frames": 30,
+      "action_dimensions": 14,
+      "camera_shape": [
+        3,
+        64,
+        64
+      ],
+      "video_decoder": "pyav"
+    },
+    "train": {
+      "exit_code": 0,
+      "seconds": 9.299,
+      "log": "train.log",
+      "optimizer_steps": 3,
+      "checkpoint": "training/checkpoints/000003/pretrained_model"
+    },
+    "train_resume": {
+      "exit_code": 0,
+      "seconds": 8.24,
+      "log": "train_resume.log",
+      "resumed_from_step": 3,
+      "optimizer_steps": 4,
+      "checkpoint": "training/checkpoints/000004/pretrained_model"
+    },
+    "policy_contract": {
+      "contract_file": "training/checkpoints/000004/pretrained_model/piper_v3_policy_contract.json",
+      "dataset_repo_id": "local/piper_workflow",
+      "optimizer_steps": 4
+    },
+    "replay": {
+      "exit_code": 0,
+      "seconds": 4.584,
+      "log": "replay.log",
+      "result": {
+        "action_dimensions": 14,
+        "backend": "mock",
+        "elapsed_s": 0.201055,
+        "fps": 10.0,
+        "hardware_opened": false,
+        "last_action": {
+          "left.gripper.pos": 20.0,
+          "left.joint_1.pos": 0.0,
+          "left.joint_2.pos": 10.0,
+          "left.joint_3.pos": -10.0,
+          "left.joint_4.pos": 0.0,
+          "left.joint_5.pos": 0.0,
+          "left.joint_6.pos": 0.0,
+          "right.gripper.pos": 20.0,
+          "right.joint_1.pos": 0.0,
+          "right.joint_2.pos": 10.0,
+          "right.joint_3.pos": -10.0,
+          "right.joint_4.pos": 0.0,
+          "right.joint_5.pos": 0.0,
+          "right.joint_6.pos": 0.0
+        },
+        "mode": "replay",
+        "steps": 3,
+        "stop_reason": "max_steps"
+      }
+    },
+    "rollout": {
+      "exit_code": 0,
+      "seconds": 4.782,
+      "log": "rollout.log",
+      "result": {
+        "action_dimensions": 14,
+        "backend": "mock",
+        "elapsed_s": 0.229952,
+        "fps": 10.0,
+        "hardware_opened": false,
+        "last_action": {
+          "left.gripper.pos": 20.0,
+          "left.joint_1.pos": 0.0,
+          "left.joint_2.pos": 10.0,
+          "left.joint_3.pos": -10.0,
+          "left.joint_4.pos": 0.0,
+          "left.joint_5.pos": 0.0,
+          "left.joint_6.pos": 0.0,
+          "right.gripper.pos": 20.0,
+          "right.joint_1.pos": 0.0,
+          "right.joint_2.pos": 10.0,
+          "right.joint_3.pos": -10.0,
+          "right.joint_4.pos": 0.0,
+          "right.joint_5.pos": 0.0,
+          "right.joint_6.pos": 0.0
+        },
+        "mode": "rollout",
+        "steps": 3,
+        "stop_reason": "max_steps"
+      }
+    }
+  },
+  "status": "passed"
+}

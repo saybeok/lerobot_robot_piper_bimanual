@@ -1,26 +1,25 @@
-# PiPER 양팔 LeRobot 시작 안내
+# PiPER 양팔 LeRobot 사용 가이드
 
-## 개요
+PiPER 리더 2대와 팔로워 2대를 한 프로세스에서 제어하고, 카메라 영상과
+관절 데이터를 함께 수집합니다. 저장한 데이터는 LeRobot으로 학습하며,
+같은 인터페이스로 에피소드 재생과 학습한 정책 실행을 수행합니다.
 
-PiPER 리더 2대와 팔로워 2대를 LeRobot에서 제어하고 데이터를 수집하는 양팔
-플러그인입니다. AgileX SDK V3와 4개의 독립 CAN 채널을 사용하며, 한 프로세스에서
-좌우 팔을 함께 제어합니다. 각 팔의 관절 6개와 그리퍼를 합쳐 14차원 action/state를
-사용합니다. 단일 리더·팔로워 구성도 지원합니다.
-
-프로젝트의 개발 범위는 **텔레오퍼레이션, 데이터 수집, 정책 학습, 데이터 재생,
-학습한 정책 실행**까지 이어지는 LeRobot 작업 흐름입니다.
-단계별 구현·검증 항목은 [개발 로드맵](../ROADMAP.md)에서 관리합니다.
-
-| 항목 | 값 |
+| 작업 | 명령 |
 | --- | --- |
-| 저장소 | [lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual) |
-| Python 패키지 | `lerobot_robot_piper_v3` |
-| 양팔 로봇 / 텔레오퍼레이터 | `bi_piper_v3_follower` / `bi_piper_v3_leader` |
-| 환경 | Ubuntu · Python 3.12 · LeRobot 0.7.0 · PiPER SDK 0.7.0a1 · CAN 1 Mbps |
+| CAN 및 로봇 상태 확인 | `piper-v3-check` |
+| 단일·양팔 텔레오퍼레이션 | `lerobot-teleoperate` |
+| 여러 에피소드 수집·이어서 수집 | `piper-v3-record` |
+| 정책 학습 | `lerobot-train` |
+| 데이터 재생 | `piper-v3-replay` |
+| 학습한 정책 실행 | `piper-v3-rollout` |
+| 전체 소프트웨어 경로 확인 | `piper-v3-workflow-smoke` |
 
-## 1. 새 환경에 설치
+Python 패키지는 `lerobot_robot_piper_v3`이며, 양팔 장치 유형은
+`bi_piper_v3_leader`와 `bi_piper_v3_follower`입니다.
 
-Ubuntu 터미널에서 저장소를 내려받고 전용 Python 환경에 설치합니다.
+## 1. 설치
+
+Ubuntu에서 Python 3.12 전용 환경을 만듭니다.
 
 ```bash
 git clone https://github.com/saybeok/lerobot_robot_piper_bimanual.git
@@ -29,29 +28,38 @@ conda create -n piper_v3_plugin python=3.12 -y
 conda activate piper_v3_plugin
 python -m pip install --upgrade pip
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[cli,dev]"
+python -m pip install -e ".[cli,training,dev]"
 ```
 
-ZIP을 사용하는 경우에는 압축을 푼 뒤 `pyproject.toml`이 있는 폴더에서 환경 생성과
-설치 명령을 실행합니다. CPU PyTorch는 검증·기록용 선택이며, GPU 학습 환경은
-별도로 구성합니다. Ubuntu에서 빌드 도구가 필요하다는
-오류가 나오면 해당 오류에 맞춰 `build-essential`, Python 헤더 등을 설치하십시오.
+위 명령은 CPU PyTorch를 설치합니다. GPU로 학습하려면 드라이버에 맞는 PyTorch를
+설치하십시오. LeRobot 0.7.0과 PiPER SDK 0.7.0a1을 사용합니다.
+Ubuntu의 CAN 점검에는 `iproute2`, `can-utils`를 사용합니다. 의존성 빌드에서
+컴파일러 오류가 발생하면 해당 오류에 맞춰 빌드 도구와 Python 헤더를 설치합니다.
 
-## 2. 로봇 없이 먼저 확인
+## 2. 장비 연결 전 소프트웨어 확인
 
 ```bash
+piper-v3-check --mock
 piper-v3-mock-demo --seconds 2 --fps 30
+piper-v3-workflow-smoke --output-dir ./test-output/workflow-check
 ```
 
-`"backend": "mock"`, `"hardware_opened": false`, `"action_dimensions": 14`가
-출력되면 설치와 양팔 제어 경로가 동작합니다. 이 데이터는 합성값입니다.
+마지막 명령은 RGB 영상이 포함된 2개 에피소드를 저장하고, 새 세션에서 1개를
+추가한 다음 실제 LeRobot 학습 명령으로 ACT 모델을 3스텝 학습하고, 체크포인트에서
+1스텝을 이어 학습합니다. 저장된 모델을 다시 불러와 데이터 재생과 정책 실행까지
+확인합니다. 결과는 지정한 폴더의
+`report.json`과 단계별 로그에 저장됩니다. 이미 존재하는 출력 폴더는 덮어쓰지 않습니다.
 
-## 3. 장비 상태만 확인
+이 명령은 합성 영상과 mock 로봇만 사용합니다. CAN·실물 카메라에 연결하거나
+데이터·모델을 외부에 업로드하지 않습니다. 함께 생성되는 작은 모델은 소프트웨어
+연결 확인용이며, 실제 작업 학습에는 해당 작업의 시연 데이터를 사용합니다.
 
-다른 모든 로봇 제어 프로그램을 종료합니다. 다음 명령은 모터를 활성화하거나
-목표 위치를 전송하지 않습니다.
+## 3. 네 CAN 채널 확인
+
+다른 로봇 제어 프로그램을 종료한 뒤 실행합니다.
 
 ```bash
+ip -br link show type can
 piper-v3-check
 ```
 
@@ -60,89 +68,165 @@ piper-v3-check
 | left / 1번 쌍 | `can_leader1` | `can_follower1` |
 | right / 2번 쌍 | `can_leader2` | `can_follower2` |
 
-실제 좌우 배치는 라벨·물리 포트와 대조합니다. 네 포트는 이미 1 Mbps로 UP이어야
-합니다. 이름·CAN 속도·서비스·로봇 역할·영점은 자동 변경하지 않습니다.
-리더의 관절/그리퍼 명령 프레임, 팔로워의 위치/상태/모터 프레임을 각각 확인합니다.
+실제 좌우 배치를 로봇·케이블 라벨과 대조하십시오. 네 포트는 1 Mbps로 UP 상태여야
+합니다. `piper-v3-check`는 상태를 읽으며, 모터 활성화·이름 변경·역할 변경·영점 설정을
+수행하지 않습니다. 설치 시 [장비 점검 절차](HARDWARE_ACCEPTANCE.md)를 따릅니다.
 
-그리퍼 원시 폭이 음수라면 `abs()`로 자동 보정하지 않습니다. 실제 열린 폭과
-원시값을 비교한 소프트웨어 보정값을 지정해야 합니다. 예를 들어 실제 측정으로
-확정한 값만 `--teleop.gripper_offset_mm='{"left":...,"right":...}'`에 넣습니다.
-위 생략 기호는 실행할 숫자가 아니며, 임의의 보정값을 사용하지 마십시오.
-이 소프트웨어 보정은 로봇의 공장 영점을 다시 설정하지 않습니다.
+## 4. 양팔 텔레오퍼레이션
 
-## 4. 양팔 실기 텔레오퍼레이션
-
-`SAFETY.md`와 `HARDWARE_ACCEPTANCE.md`의 해당 동작 경계를 먼저 확인합니다.
-처음에는 한 쌍에서 연결과 초기 자세 검사를 검증한 뒤 두 쌍으로 확장합니다.
-리더와 팔로워를 사람이 안전하게 조정할 수 있는 절차에 따라 정렬합니다.
-팔로워는 녹색 교시 기록이 종료되고 CAN 제어 모드여야 합니다.
-리더의 입력 조작 절차는 제조사 매뉴얼을 따르며 LED 색만으로 통신 상태를 판단하지 않습니다.
-
-다음은 **실제 모터 활성화와 동작을 허용하는 명령**입니다.
+각 리더와 팔로워의 시작 자세를 맞춥니다. 작업 공간과 하드웨어 정지 방법을
+확인한 후 다음 명령으로 실제 모터 활성화와 동작을 허용합니다.
 
 ```bash
 lerobot-teleoperate \
-    --robot.type=bi_piper_v3_follower \
-    --robot.id=piper_followers \
-    --robot.left_port=can_follower1 \
-    --robot.right_port=can_follower2 \
-    --robot.allow_motion=true \
-    --teleop.type=bi_piper_v3_leader \
-    --teleop.id=piper_leaders \
-    --teleop.left_port=can_leader1 \
-    --teleop.right_port=can_leader2 \
-    --fps=30
+  --robot.type=bi_piper_v3_follower \
+  --robot.left_port=can_follower1 \
+  --robot.right_port=can_follower2 \
+  --robot.allow_motion=true \
+  --teleop.type=bi_piper_v3_leader \
+  --teleop.left_port=can_leader1 \
+  --teleop.right_port=can_leader2 \
+  --fps=30
 ```
 
-한 터미널, 한 프로세스, 하나의 14차원 양팔 인터페이스입니다.
-기본 첫 목표의 허용 오차는 관절 5도·그리퍼 5 mm입니다. 초과하면 실행을 거부하며
-자동 영점 이동이나 자동 자세 맞춤을 수행하지 않습니다.
+팔로워는 CAN 제어 모드여야 합니다. 교시 기록을 종료한 상태에서 모드 전환이
+필요하면 제조사의 자세 조건을 확인하고 `--robot.allow_mode_transition=true`를
+추가하십시오. 프로그램이 STANDBY를 거쳐 CAN_CTRL로 전환하고 새 피드백으로 확인합니다.
+교시 기록·재생 중에는 전환하지 않습니다. 녹색 LED만으로 제어 모드를 판단하지 않습니다.
 
-팔로워가 `TEACHING_MODE / STOP_RECORDING` 상태이고 제조사의 모드 전환 자세
-조건을 충족했다면 `--robot.allow_mode_transition=true`를 추가할 수 있습니다.
-이 옵션을 명시한 경우에만 STANDBY를 거친 CAN_CTRL 전환을 수행하고 새 상태
-피드백으로 확인합니다. `START_RECORDING`이나 재생 중에는 거부합니다.
+첫 목표는 두 팔 모두 현재 자세와 관절 5도·그리퍼 5 mm 이내여야 합니다.
+자동으로 원점에 복귀하거나 자세를 맞추지 않습니다. 그리퍼 원시값과 실제 열린 폭이
+다르면 측정한 `--teleop.gripper_scale`, `--teleop.gripper_offset_mm`을 명시합니다.
+관절 단위는 도(degree), 그리퍼 단위는 열린 폭(mm)입니다.
 
-`Ctrl+C`는 프로그램 종료입니다. 마지막 목표의 움직임이 남을 수 있으며
-자동 주차·모터 전원 해제·비상 정지를 수행하지 않습니다. 실제 정지와 전원 차단은
-제조사의 하드웨어 절차를 따르십시오.
+**종료:** `Ctrl+C`는 프로그램과 연결을 종료합니다. 이미 로봇이 수신한 목표의
+움직임이 남을 수 있으며, 모터 전원 해제나 자동 주차를 수행하지 않습니다.
+실제 정지는 제조사의 하드웨어 절차를 사용하십시오.
 
-## 5. 데이터 수집
+## 5. 카메라와 여러 에피소드 수집
 
-README의 `lerobot-record` 명령을 사용합니다. action/state는 각각 14차원이며
-관절은 도(degree), 그리퍼는 폭(mm)입니다. 현재 검증 범위는 카메라 없는 한 에피소드입니다.
-`--dataset.push_to_hub=false`로 로컬에 저장합니다.
+다음 예제는 OpenCV 카메라 0번을 `front`로 사용합니다. 실제 카메라 번호를
+확인하고 새 데이터셋 폴더를 지정합니다.
 
-여러 에피소드 저장 사이에는 watchdog이 작동할 수 있으므로, 첫 버전은
-`num_episodes=1`로 사용합니다. 카메라를 추가할 수 있는 인터페이스는 구현됐지만
-실제 카메라 동기화·영상 기록·GPU 학습은 별도 검증 대상입니다.
+```bash
+piper-v3-record \
+  --robot.type=bi_piper_v3_follower \
+  --robot.left_port=can_follower1 \
+  --robot.right_port=can_follower2 \
+  --robot.allow_motion=true \
+  --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
+  --teleop.type=bi_piper_v3_leader \
+  --teleop.left_port=can_leader1 \
+  --teleop.right_port=can_leader2 \
+  --dataset.repo_id=local/piper_bimanual \
+  --dataset.root=./local_data/piper_bimanual \
+  --dataset.single_task="Place the object in the tray using both arms" \
+  --dataset.num_episodes=10 \
+  --dataset.episode_time_s=20 \
+  --dataset.reset_time_s=10 \
+  --dataset.video=true \
+  --fps=30
+```
 
-## 지원 및 검증 현황
+각 에피소드 저장·대기 전 목표 전송을 명시적으로 일시 중지합니다. 피드백 감시는
+계속되며 모터 상태는 유지됩니다. 대기 중 작업물을 재배치하고 리더를 팔로워의
+현재 자세와 맞춥니다. 재개 시 시작 자세를 다시 검사합니다. 일시 중지는 물리적
+비상 정지가 아니며, 이미 발생한 오류를 해제하지 않습니다.
 
-다음은 버전 `0.1.0a1` 기준입니다. [검증 기록](VALIDATION.md)과
-[실기 점검표](HARDWARE_ACCEPTANCE.md)에 결과를 기록합니다.
+실제 장비에서는 각 에피소드 안내가 나오면 자세와 작업물을 확인하고 Enter를
+누릅니다. 기본 확인 제한 시간은 120초이며 `--reset_timeout_s`로 변경할 수 있습니다.
+시간 기준으로 연속 수집하려면 `--wait_for_enter=false`를 지정합니다.
+mock에서는 시간 기준 수집을 기본으로 사용합니다.
 
-| 기능 | 현재 상태 |
+`Ctrl+C` 또는 SIGTERM으로 중단하면 수집 중인 미완성 에피소드를 폐기하고
+이미 저장한 에피소드는 보존합니다. 저장이 시작된 에피소드는 저장을 마친 뒤
+종료합니다. 저장 실패가 기록된 데이터셋은 상태 확인 전 자동 추가를 거부합니다.
+
+같은 명령에 `--resume=true`를 추가하면 기존 데이터셋에 이어서 수집합니다.
+`dataset.num_episodes`는 추가할 에피소드 수입니다. 기존 에피소드는 유지하며
+로봇 유형·순서·단위·카메라 이름과 크기·FPS가 일치해야 합니다.
+카메라가 없으면 `--robot.cameras` 옵션을 생략할 수 있습니다.
+
+일반 `lerobot-record`도 장치를 인식합니다. 여러 에피소드의 저장·대기 구간에는
+PiPER 일시 중지·재개가 필요하므로 `piper-v3-record`를 사용하십시오.
+
+## 6. ACT 정책 학습
+
+```bash
+bash examples/train_act.sh \
+  ./local_data/piper_bimanual \
+  ./outputs/train/piper_act \
+  cuda
+```
+
+CPU에서 학습하려면 마지막 인자를 `cpu`로 지정합니다. 이 스크립트는 표준
+`lerobot-train`을 실행합니다. 기본값은 100000 스텝, 배치 크기 8이며
+`PIPER_TRAIN_STEPS`, `PIPER_BATCH_SIZE` 환경 변수로 변경할 수 있습니다.
+학습 결과는 로컬에 저장하며 Hub로 자동 업로드하지 않습니다.
+스크립트가 학습 완료 후 데이터 규격과 체크포인트를 연결하는 실행 준비도 처리합니다.
+
+최신 모델·정규화 설정은 `outputs/train/piper_act/checkpoints/last/pretrained_model`에
+있습니다. 학습 재개 명령은 [전체 작업 명령](WORKFLOWS.md)을 참조하십시오.
+
+## 7. 기록한 에피소드 재생
+
+두 팔로워를 해당 에피소드의 첫 목표 자세와 맞춘 뒤 실행합니다.
+
+```bash
+piper-v3-replay \
+  --robot.type=bi_piper_v3_follower \
+  --robot.left_port=can_follower1 \
+  --robot.right_port=can_follower2 \
+  --robot.allow_motion=true \
+  --dataset.repo_id=local/piper_bimanual \
+  --dataset.root=./local_data/piper_bimanual \
+  --dataset.episode=0 \
+  --fps=30 \
+  --max_steps=600 \
+  --max_duration_s=25
+```
+
+재생 전에 관절 이름·순서·단위·유효한 숫자·에피소드 시간을 검사합니다.
+동작 목표의 허용 범위와 속도 제한은 텔레오퍼레이션과 동일하게 적용합니다.
+관절·그리퍼 데이터 재생에는 카메라 연결이 필요하지 않습니다.
+
+## 8. 학습한 정책 실행
+
+학습 때 사용한 데이터셋과 같은 카메라 이름·영상 크기를 사용합니다.
+
+```bash
+piper-v3-rollout \
+  --robot.type=bi_piper_v3_follower \
+  --robot.left_port=can_follower1 \
+  --robot.right_port=can_follower2 \
+  --robot.allow_motion=true \
+  --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
+  --dataset.repo_id=local/piper_bimanual \
+  --dataset.root=./local_data/piper_bimanual \
+  --policy_path=./outputs/train/piper_act/checkpoints/last/pretrained_model \
+  --device=cuda \
+  --task="Place the object in the tray using both arms" \
+  --fps=30 \
+  --max_steps=600 \
+  --max_duration_s=25
+```
+
+저장된 LeRobot 전처리·후처리를 함께 불러오며, 정책의 14차원 출력을 로봇의
+관절·그리퍼와 대조합니다. 모델 출력도 시작 자세·범위·목표 변화율 검사를 통과해야
+전송합니다. 추론이 너무 느려 명령 유효 시간을 넘기면 세션이 오류로 종료됩니다.
+
+## 오류 메시지 확인
+
+| 메시지 | 확인 사항 |
 | --- | --- |
-| 단일·양팔 텔레오퍼레이션 | 구현됨 · mock 및 가상 CAN 검증 완료 |
-| 14차원 데이터 수집·저장·불러오기 | 카메라 없는 단일 에피소드 검증 완료 |
-| RGB 카메라 연결 | 인터페이스 구현됨 · 영상 기록과 실물 검증 예정 |
-| 여러 에피소드 수집·중단 후 재개 | 라이프사이클 연동 구현 예정 |
-| 정책 학습·데이터 재생·정책 실행 | 연동 절차 및 동작 검증 예정 |
-| 실제 PiPER 양팔 동작 | 이 플러그인으로 실기 검증 예정 |
+| `Motion is disabled` | 장비 점검 후 `--robot.allow_motion=true`를 지정했는지 확인 |
+| `missing frames` | 실제 역할·전원·CAN 포트·필수 메시지 ID 확인 |
+| `not in CAN_CTRL` | 교시 기록 종료와 실제 제어 모드 확인 |
+| `startup alignment` | 안전한 절차로 양쪽 시작 자세 정렬 |
+| `outside [...]` | 관절 모델·단위·측정한 그리퍼 보정값 확인 |
+| `target changes too quickly` | 입력 속도 또는 검증된 목표 변화율 설정 확인 |
+| `stale frame` / `timed out` | CAN·카메라 상태, 컴퓨터 부하, 추론 시간 확인 |
+| `already held` | 동일 CAN을 쓰는 다른 프로세스 종료 |
 
-## 자주 만나는 거부 메시지
-
-| 메시지 | 확인할 사항 |
-| --- | --- |
-| `Motion is disabled` | 실기 점검 후 `--robot.allow_motion=true`를 명시했는지 확인 |
-| `missing frames` | 해당 장치의 실제 역할·전원·CAN 포트·필수 CAN ID 확인 |
-| `not in CAN_CTRL` | 교시 기록 종료와 실제 제어 모드 확인. LED OFF만으로 충분하지 않을 수 있음 |
-| `startup alignment` | 사람이 안전한 절차로 두 팔의 자세를 맞춘 뒤 새 세션 시작 |
-| `outside [...]` | 단위·관절 모델·측정된 그리퍼 보정값 확인 |
-| `target changes too quickly` | 손 조작을 늦추거나 검증된 한도에서 명시 설정. 목표를 자동 잘라 기록하지 않음 |
-| `stale frame` / `timed out` | CAN 상태·컴퓨터 부하·입력 중단 원인 확인 후 새 세션 시작 |
-| `already held` | 다른 플러그인 인스턴스가 해당 CAN 장치를 사용 중 |
-
-오류가 나면 원인을 확인한 뒤 새 프로세스를 시작합니다. 자동 재구동하지 않습니다.
-그리퍼의 `homing_status=False`만으로 영점 재설정이 필요하다고 판단하지 않습니다.
+오류 원인을 확인한 뒤 새 세션을 시작합니다. 정지·모드·단위 관련 상세 동작은
+[동작 규칙](SAFETY.md)과 [데이터 규격](DATA_AND_API.md)에 정리되어 있습니다.

@@ -1,15 +1,66 @@
 # Changelog
 
+## 0.2.0 - 2026-11-29
+
+Adds a complete local demonstration-to-policy workflow for the single-arm and
+bimanual PiPER V3 LeRobot devices.
+
+### Added
+
+- `piper-v3-record`: multiple episodes, RGB video, and appending episodes to a
+  finalized local LeRobotDataset in a new session.
+- Explicit recording pause/resume. Saving and reset intervals pause target
+  delivery while feedback monitoring continues; the next episode checks pose
+  alignment again.
+- Native `lerobot-train` ACT training and training-checkpoint resume examples.
+- `piper-v3-prepare-policy`: binds the finalized training dataset's channel
+  schema, units and fps to the saved model and processor files with SHA-256
+  checks. Native ACT does not store named action channels, so this contract is
+  required before execution.
+- `piper-v3-replay`: validates the entire selected episode before opening
+  hardware, then replays it with explicit frame and duration bounds. It checks
+  channel order, timestamps, finite values, physical-unit ranges and target
+  changes without decoding recorded video during playback.
+- `piper-v3-rollout`: loads the actual pretrained LeRobot policy and its saved
+  pre/postprocessors, validates the dataset/checkpoint contract, and dispatches
+  physical-unit actions through the existing controller guards.
+- A deterministic RGB mock camera and `piper-v3-workflow-smoke`, which exercises
+  recording, dataset resume, video reload, ACT training, training resume,
+  checkpoint preparation, replay and policy execution using local files.
+
+### Changed
+
+- Dataset-specific units, absolute-target semantics and source labels are kept
+  in `meta/piper_v3_contract.json`, preserving them across upstream metadata
+  loading and dataset resume.
+- Recording pause/resume cannot clear an existing fault or silently change
+  control mode, motor torque or robot roles. Active policy inference retains
+  the command deadline; slow inference fails instead of extending it.
+- Replay and rollout begin their regular cadence after the first accepted
+  target, allowing the separately bounded initial enable sequence to complete.
+- English/Korean workflow documentation and contribution materials cover the
+  complete 0.2.0 command path.
+
+### Verification
+
+- Automated tests cover controller/SDK failures, dataset lifecycle, episode
+  preflight, checkpoint integrity, real policy inference and device cleanup.
+- The complete workflow smoke test recorded two RGB-video episodes, appended a
+  third, decoded the stored video with PyAV, trained ACT for three optimizer
+  steps, resumed to step four, and ran both replay and policy execution for
+  three 14D dispatches on mock devices.
+- Additional integration tests train a tiny ACT checkpoint and exercise its
+  saved normalization processors through mock dispatch. A real LeRobot
+  state-only policy is also loaded and executed in the tests.
+- No physical robot, CAN interface or camera was connected for these checks.
+  Results establish the software workflow, not physical tracking, stopping,
+  camera synchronization or learned-task performance. See
+  [Validation](docs/VALIDATION.md) for the environment and recorded gates.
+
 ## 0.1.0a1 - 2026-11-29
 
-Initial development preview, not yet publicly released or hardware-qualified.
-
-- Independent PiPER V3 single-arm and bimanual LeRobot device types.
-- Official SDK command encoding, per-CAN-frame telemetry validation, checked
-  SDK transport, explicit motion/mode controls and startup pose checks.
-- One-process bimanual teleoperation and local 14D dataset integration.
-- Mock, actual-SDK VirtualBus, failure-path and native LeRobot tests.
-- English/Korean documentation and a contribution draft.
-
-Physical robot/camera operation and multi-episode lifecycle acceptance remain
-pending. See the validation and safety documents for the precise scope.
+Introduced the independent PiPER V3 single-arm and bimanual LeRobot devices,
+official SDK command encoding, per-CAN-frame telemetry validation, checked SDK
+transport, explicit motion/mode controls and startup pose checks. Included
+one-process bimanual teleoperation, the 14D degree/mm action/state contract,
+initial mock/VirtualBus/LeRobot tests, and English/Korean setup documentation.

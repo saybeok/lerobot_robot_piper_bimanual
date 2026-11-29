@@ -1,54 +1,109 @@
-# Contribution package
+# Contribution package: 0.2.0
 
-## Prepared here
+This package integrates one or two PiPER leader/follower pairs with LeRobot and
+provides the local workflow from RGB demonstrations to trained-policy execution.
+The implementation remains in its own repository; the proposed upstream
+contribution is a community-device documentation entry.
 
-- Installable independent plugin with single/bimanual devices.
-- Official V3 SDK writer with version-pinned transport checks.
-- Mock controller and virtual-CAN tests.
-- Native LeRobot discovery, teleoperation and single-episode dataset evidence.
-- English README, Korean quick start, behavior/limitations, physical acceptance record.
-- Local CI definition and a PR description draft.
+| Reference | Value |
+| --- | --- |
+| Repository | [saybeok/lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual) |
+| Distribution / import | `lerobot_robot_piper_v3` |
+| Package version | `0.2.0` |
+| Pinned integrations | LeRobot `0.7.0`, PiPER SDK `0.7.0a1` |
+| Bimanual contract | Left J1..J6 + gripper, then right J1..J6 + gripper; degrees/mm |
 
-Public source repository:
-[saybeok/lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual).
-The repository name differs from the Python distribution and import name,
-which remains `lerobot_robot_piper_v3`. No upstream issue or pull request, tagged
-public release, or PyPI upload has been submitted as part of this work.
-This remains an alpha preview without new-plugin physical validation. There is
-no claim to be the first PiPER integration; LeRobot already lists several
-community PiPER projects.
+## Implemented contribution
 
-## Recommended contribution boundary
+The plugin registers standard single-arm and bimanual Robot/Teleoperator types.
+Its SDK adapter uses the official AgileX V3 writer with a version-specific
+transport wrapper, while a separate CAN observer validates each required
+feedback frame. Motion requires explicit opt-in and passes startup alignment,
+freshness, range, target-rate and tracking checks.
 
-LeRobot's hardware guide directs new integrations toward independent plugins
-and a subsequent documentation-listing PR. Keep robot-specific SDK and runtime
-logic here. Submit a concise Third-Party Robots & Teleoperators documentation
-PR using the repository URL above after reproducible installation, human review
-and clearly labeled physical test results are available. A community-device
-listing does not establish official LeRobot hardware support or manufacturer
-certification.
+The workflow uses standard LeRobot datasets and checkpoints:
 
-Smaller SDK fixes discovered during inspection, such as malformed example
-encoding cookies, should be separate narrowly scoped issues/PRs with a minimal
-reproduction. This package does not claim those fixes have been submitted.
+| Stage | Entry point | Implemented behavior |
+| --- | --- | --- |
+| Inspect | `piper-v3-check` | Read-only per-frame feedback checks |
+| Teleoperate | `lerobot-teleoperate` | Both leader/follower pairs in one process |
+| Record / resume | `piper-v3-record` | RGB video, multiple episodes, explicit episode pause, local dataset resume |
+| Train / resume | `lerobot-train` | Native ACT training and saved training-state resume |
+| Prepare policy | `piper-v3-prepare-policy` | Canonical channel/unit schema and checkpoint/processor hashes |
+| Replay | `piper-v3-replay` | Complete episode preflight and bounded target dispatch |
+| Run policy | `piper-v3-rollout` | Saved policy processors, checked observations/actions and bounded inference |
 
-## Human review before submission
+[WORKFLOWS.md](WORKFLOWS.md) contains the command sequence.
+`examples/train_act.sh` runs native ACT training and then prepares the resulting
+checkpoint. Dataset and checkpoint sidecars preserve the PiPER unit/order
+contract without altering upstream file formats.
 
-Review the runtime state machine, units and limits, SDK-specific transport
-shim, cleanup behavior, source/license attribution and physical acceptance.
-LeRobot's AI usage policy requests disclosure of significant AI assistance and
-that a contributor understand and take responsibility for submitted changes.
-The included draft discloses the assistance and leaves hardware evidence
-explicitly pending; do not claim completed human review or hardware testing.
+## Reproducible evidence
 
-## Suggested initial public description
+The repository defines these local software gates:
 
-Independent AgileX PiPER SDK V3 integration for LeRobot: one-process bimanual
-teleoperation, 14D action/state, explicit motion opt-in and per-CAN-frame
-freshness checks. Development preview; check the validation matrix before
-physical use. Not a manufacturer-endorsed integration.
+```bash
+ruff check src tests
+ruff format --check src tests
+python -m pytest -q
+piper-v3-workflow-smoke --output-dir ./test-output/contribution-check
+python -m build
+```
 
-## Official references
+Use a new output directory for each workflow run. The pytest suite exercises
+controller faults, the actual SDK on virtual CAN, native LeRobot device
+integration, dataset lifecycle, execution contracts and cleanup. Its policy
+tests include a trained tiny ACT checkpoint loaded through real saved
+pre/postprocessors and a state-only LeRobot policy.
+
+The complete workflow smoke run has been executed: two RGB-video episodes were
+recorded, a third was appended in a separate session, and the saved videos were
+reloaded with PyAV. Native `lerobot-train` performed three ACT optimizer steps
+and resumed to step four. The prepared checkpoint then ran through replay and
+policy execution, each dispatching three 14D actions to mock followers. The
+workflow checks stored training-step metadata and execution reports, and saves
+stage logs with its report.
+
+These executions used synthetic images/positions and opened no real CAN
+interface, robot or physical camera. They establish working software paths;
+they do not measure physical latency, stopping, camera synchronization or
+learned-task success. [VALIDATION.md](VALIDATION.md) records the precise evidence.
+
+## Upstream change scope
+
+The proposed PR adds a concise entry to LeRobot's Third-Party Robots &
+Teleoperators documentation, linking this repository and its supported device
+types. Robot-specific control, SDK dependencies and workflow commands remain
+maintained here. A community listing would not imply manufacturer endorsement,
+official LeRobot hardware support or certification.
+
+[PR_DRAFT.md](PR_DRAFT.md) supplies a proposed description. It is an authoring
+document; no upstream issue or pull request has been submitted as part of this
+work. Separately scoped SDK example fixes can be proposed independently with
+their own reproduction and attribution.
+
+## Contributor review
+
+Review the control state machine, physical units, configured limits, transport
+wrapper, pause/resume behavior, policy contract and cleanup semantics. Software
+pause and disconnect do not promise physical stopping or gravity support;
+machine commissioning is documented in
+[HARDWARE_ACCEPTANCE.md](HARDWARE_ACCEPTANCE.md).
+
+Substantial implementation, test and documentation work used ChatGPT assistance.
+The PR draft discloses that assistance. The submitting contributor is responsible
+for understanding the changes and accurately describing review and hardware
+evidence; this package does not assert that external human review or physical
+qualification has occurred.
+
+## Suggested repository description
+
+Independent PiPER SDK V3 integration for LeRobot: single-arm and one-process
+bimanual teleoperation, RGB multi-episode recording and resume, native ACT
+training, checked replay and policy execution, with a fixed degree/mm contract
+and reproducible hardware-free workflow tests.
+
+## Upstream references
 
 - https://huggingface.co/docs/lerobot/main/integrate_hardware
 - https://huggingface.co/docs/lerobot/main/third_party_robots

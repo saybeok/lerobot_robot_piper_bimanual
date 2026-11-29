@@ -6,12 +6,13 @@ if [[ "$#" -ne 1 ]]; then
   exit 2
 fi
 
-exec lerobot-record \
+exec piper-v3-record \
   --robot.type=bi_piper_v3_follower \
   --robot.backend=mock \
   --robot.left_port=mock_follower1 \
   --robot.right_port=mock_follower2 \
   --robot.allow_motion=true \
+  --robot.cameras='{"front":{"type":"piper_mock","width":64,"height":64,"fps":10}}' \
   --teleop.type=bi_piper_v3_leader \
   --teleop.backend=mock \
   --teleop.left_port=mock_leader1 \
@@ -19,11 +20,8 @@ exec lerobot-record \
   --dataset.repo_id=local/piper_v3_mock \
   --dataset.root="$1" \
   --dataset.single_task="Synthetic integration test; no robot" \
-  --dataset.num_episodes=1 \
-  --dataset.episode_time_s=2 \
+  --dataset.num_episodes=2 \
+  --dataset.episode_time_s=1 \
   --dataset.reset_time_s=0 \
-  --dataset.fps=30 \
-  --dataset.push_to_hub=false \
-  --dataset.no_stamp=true \
-  --play_sounds=false \
-  --display_data=false
+  --dataset.video=true \
+  --fps=10

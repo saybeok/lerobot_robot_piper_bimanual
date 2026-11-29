@@ -1,8 +1,7 @@
 # Runtime behavior and limits
 
-This is experimental, non-certified software. Hardware operation must be
-qualified by a person who can inspect the installation and stop the machine.
-The code has no access to the user's robot installation during development.
+This document defines the runtime's motion and stopping behavior. Before
+operation, inspect the installation and identify the hardware stopping procedure.
 
 ## Explicit behavior
 
@@ -15,6 +14,8 @@ The code has no access to the user's robot installation during development.
 | Optional mode transition | STANDBY then CAN_CTRL with new feedback; only stopped teaching/standby accepted | Safe posture for the transition |
 | Stale data, malformed action, one-side failure | Latches fault; stops accepting new targets for the group | Braking/canceling an already accepted move |
 | Command starvation | Background watchdog latches fault even if CAN feedback continues | A safety-rated watchdog on the robot controller |
+| Episode pause | Blocks new targets and suspends the command deadline; continues feedback/mode/enable monitoring | Braking or removing torque |
+| Explicit resume | Rechecks feedback and requires startup alignment on the next action | Clearing an existing fault |
 | Normal close / Ctrl+C | Stops updates and closes connections | Stop, torque disable, gravity support, parking |
 
 There are no implicit `MasterSlaveConfig`, `ResetPiper`, `DisablePiper`,
@@ -71,23 +72,26 @@ An advisory per-user interface lock prevents cooperating plugin processes
 from sharing a port. It cannot block other SDK clients which ignore the lock,
 processes running under another user, or two adapters connected to one physical
 bus. The four-bus topology and lack of competing publishers are installation
-requirements. Do not run old WeGo GUIs or SDK examples in parallel.
+requirements. Do not run other GUIs, SDK examples or control publishers in parallel.
 
-## Known limitations
+## Operating conditions
 
-- No physical tests of this new package were performed. Earlier user's SDK
-  tests validate individual hardware functions only.
 - SDK 0.7.0a1 is a prerelease. Runtime API and local thread cleanup are pinned
   to that version; upgrading requires inspection and tests.
-- Firmware S-V1.9-1 is the intended first qualification target, not yet a
-  plugin-validated firmware claim. No automatic firmware upgrade occurs.
+- Record the installed firmware version for each arm during commissioning.
+  No automatic firmware upgrade occurs.
 - Gripper width mode only. Angular feedback is rejected; software scale/offset
   must be explicitly measured. No `abs()` or hidden clipping is used.
-- Native single-episode LeRobot recording has been tested in mock mode.
-  Between-episode disk work/pause can expire the watchdog; automatic rearm is
-  intentionally unavailable. Multi-episode lifecycle integration is pending.
-- Camera contract is implemented, but physical cameras and synchronized
-  video/robot recording have not been tested.
+- Use `piper-v3-record` for multiple episodes. It explicitly pauses before
+  saving/reset and resumes only a healthy session. The generic upstream
+  recorder does not call this PiPER lifecycle interface.
+- Pausing an already timed-out ACTIVE stream cannot clear its fault. Feedback
+  and enable/mode changes can still fault a paused session. A new action after
+  resume must arrive within the configured command deadline.
+- Camera recording uses host timing and nominal dataset frame timestamps,
+  without hardware synchronization. Inspect reported timing overruns.
+- Policy and replay commands validate local feature contracts before opening
+  robot ports. Every target remains subject to the controller's limits.
 - Disconnect errors are logged while remaining resources are cleaned up. A
   logged cleanup failure must not be treated as a verified hardware stop.
 

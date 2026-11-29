@@ -518,3 +518,339 @@ def test_disconnect_during_left_write_prevents_a_later_right_write():
         if closer.is_alive():
             closer.join(timeout=1.0)
         group.disconnect()
+
+
+def test_explicit_pause_allows_a_save_interval_without_any_robot_write():
+    group, backends, clock = followers()
+    group.connect()
+    action = targets(backends)
+    group.send_action(action)
+    before = mutation_calls(backends)
+    group.pause()
+    assert group.is_paused
+    clock.advance(10.0)
+    assert group.get_observation() == action
+    group.pause()
+    assert group.fault is None
+    assert mutation_calls(backends) == before
+    group.resume()
+    assert not group.is_paused
+    assert mutation_calls(backends) == before
+    group.send_action(action)
+    # Resume does not rerun mode changes or enable commands on an armed robot.
+    for backend in backends.values():
+        assert sum(call[0] == "enable" for call in backend.calls) == 1
+        assert sum(call[0] == "set_mode" for call in backend.calls) == 1
+        assert len(backend.commands) == 2
+    group.disconnect()
+
+
+def test_a_paused_action_is_refused_without_turning_pause_into_a_fault():
+    group, backends, _ = followers()
+    group.connect()
+    action = targets(backends)
+    group.send_action(action)
+    group.pause()
+    before = mutation_calls(backends)
+    with pytest.raises(SafetyFault, match="paused"):
+        group.send_action(action)
+    assert mutation_calls(backends) == before
+    assert group.is_paused and group.fault is None
+    group.resume()
+    group.send_action(action)
+    group.disconnect()
+
+
+def test_pause_before_first_action_does_not_arm_or_reconfigure():
+    group, backends, clock = followers()
+    group.connect()
+    group.pause()
+    clock.advance(5.0)
+    group.resume()
+    assert not mutation_calls(backends)
+    assert all(not any(backend.sample.enabled) for backend in backends.values())
+    group.send_action(targets(backends))
+    assert all(len(backend.commands) == 1 for backend in backends.values())
+    group.disconnect()
+
+
+def test_pausing_an_expired_active_stream_latches_instead_of_resetting_deadline():
+    group, backends, clock = followers()
+    group.connect()
+    group.send_action(targets(backends))
+    before = mutation_calls(backends)
+    clock.advance(1.0)
+    with pytest.raises(SafetyFault, match="timed out"):
+        group.pause()
+    assert not group.is_paused
+    fault = group.fault
+    with pytest.raises(SafetyFault):
+        group.resume()
+    assert group.fault == fault
+    assert mutation_calls(backends) == before
+    group.disconnect()
+
+
+def test_repeated_resume_does_not_refresh_an_active_deadline():
+    group, backends, clock = followers()
+    group.connect()
+    group.send_action(targets(backends))
+    group.pause()
+    clock.advance(10.0)
+    group.resume()
+    clock.advance(0.2)
+    group.resume()
+    clock.advance(0.06)
+    with pytest.raises(SafetyFault, match="timed out"):
+        group.resume()
+    assert all(len(backend.commands) == 1 for backend in backends.values())
+    group.disconnect()
+
+
+def test_existing_fault_cannot_be_cleared_by_pause_or_resume():
+    group, backends, clock = followers()
+    group.connect()
+    action = targets(backends)
+    group.send_action(action)
+    backends["right"].sample = replace(backends["right"].sample, error_code=1)
+    clock.advance(0.01)
+    with pytest.raises(SafetyFault):
+        group.send_action(action)
+    fault = group.fault
+    backends["right"].sample = replace(backends["right"].sample, error_code=0)
+    for transition in (group.pause, group.resume):
+        with pytest.raises(SafetyFault):
+            transition()
+        assert group.fault == fault
+    assert all(len(backend.commands) == 1 for backend in backends.values())
+    group.disconnect()
+
+
+def test_first_resumed_action_rechecks_both_startup_alignments():
+    group, backends, clock = followers()
+    group.connect()
+    action = targets(backends)
+    group.send_action(action)
+    group.pause()
+    clock.advance(3.0)
+    group.resume()
+    before = mutation_calls(backends)
+    # Inside the normal 15-degree tracking tolerance, outside the stricter
+    # 5-degree startup tolerance that must be reinstated after a pause.
+    action["right.joint_1.pos"] = 6.0
+    with pytest.raises(SafetyFault, match="startup alignment"):
+        group.send_action(action)
+    assert mutation_calls(backends) == before
+    group.disconnect()
+
+
+def test_resume_refuses_stale_feedback_without_any_write():
+    group, backends, clock = followers()
+    group.connect()
+    group.send_action(targets(backends))
+    group.pause()
+    clock.advance(3.0)
+    before = mutation_calls(backends)
+    backends["right"].frame_time_overrides[0x2A6] = clock() - 1.0
+    with pytest.raises(SafetyFault, match="stale"):
+        group.resume()
+    assert group.is_paused
+    assert mutation_calls(backends) == before
+    group.disconnect()
+
+
+@pytest.mark.parametrize("change", ["mode", "motor", "gripper"])
+def test_pause_does_not_authorize_automatic_mode_or_enable_recovery(change):
+    group, backends, clock = followers(allow_mode_transition=True)
+    group.connect()
+    group.send_action(targets(backends))
+    group.pause()
+    clock.advance(2.0)
+    before = mutation_calls(backends)
+    replacements = {
+        "mode": {"ctrl_mode": 0x02, "teach_status": 0x02},
+        "motor": {"enabled": (True, False, True, True, True, True)},
+        "gripper": {"gripper_enabled": False},
+    }
+    backends["right"].sample = replace(backends["right"].sample, **replacements[change])
+    with pytest.raises(SafetyFault, match="lost"):
+        group.resume()
+    assert group.fault is not None
+    assert mutation_calls(backends) == before
+    group.disconnect()
+
+
+def test_resume_requires_a_new_action_within_the_normal_deadline():
+    group, backends, clock = followers()
+    group.connect()
+    group.send_action(targets(backends))
+    group.pause()
+    clock.advance(10.0)
+    group.resume()
+    clock.advance(1.0)
+    with pytest.raises(SafetyFault, match="timed out"):
+        group.get_observation()
+    assert all(len(backend.commands) == 1 for backend in backends.values())
+    group.disconnect()
+
+
+def test_watchdog_skips_paused_command_deadline_but_still_detects_robot_faults():
+    backends = {side: MockBackend(f"mock_{side}", "follower") for side in ("left", "right")}
+    group = FollowerGroup(
+        backends,
+        limits=replace(Limits(), command_timeout_s=0.06),
+        allow_motion=True,
+    )
+    try:
+        group.connect()
+        group.send_action(targets(backends))
+        group.pause()
+        time.sleep(0.15)
+        assert group.is_paused and group.fault is None
+        backends["right"].sample = replace(backends["right"].sample, enabled=(False,) * 6)
+        deadline = time.monotonic() + 1.0
+        while group.fault is None and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert group.fault is not None
+        assert "lost" in group.fault
+        assert all(len(backend.commands) == 1 for backend in backends.values())
+    finally:
+        group.disconnect()
+
+
+def test_pause_waits_for_the_complete_inflight_pair_then_blocks_updates():
+    group, backends, clock = followers()
+    group.connect()
+    action = targets(backends)
+    group.send_action(action)
+    clock.advance(0.02)
+    left_accepted = threading.Event()
+    release_left = threading.Event()
+    pause_requested = threading.Event()
+    errors = []
+    original_write = backends["left"].write
+
+    def blocked_write(command, speed_percent, effort_mnm):
+        original_write(command, speed_percent, effort_mnm)
+        left_accepted.set()
+        if not release_left.wait(timeout=1.0):
+            raise TimeoutError("test did not release the mock write")
+
+    def run_send():
+        try:
+            group.send_action(action)
+        except Exception as exc:
+            errors.append(exc)
+
+    def run_pause():
+        pause_requested.set()
+        try:
+            group.pause()
+        except Exception as exc:
+            errors.append(exc)
+
+    backends["left"].write = blocked_write
+    sender = threading.Thread(target=run_send)
+    pauser = threading.Thread(target=run_pause)
+    try:
+        sender.start()
+        assert left_accepted.wait(timeout=1.0)
+        pauser.start()
+        assert pause_requested.wait(timeout=1.0)
+        assert not group.is_paused
+        release_left.set()
+        sender.join(timeout=1.0)
+        pauser.join(timeout=1.0)
+        assert not sender.is_alive() and not pauser.is_alive()
+        assert errors == []
+        assert group.is_paused and group.fault is None
+        assert all(len(backend.commands) == 2 for backend in backends.values())
+        with pytest.raises(SafetyFault, match="paused"):
+            group.send_action(action)
+        assert all(len(backend.commands) == 2 for backend in backends.values())
+    finally:
+        release_left.set()
+        if sender.is_alive():
+            sender.join(timeout=1.0)
+        if pauser.is_alive():
+            pauser.join(timeout=1.0)
+        group.disconnect()
+
+
+def test_disconnect_during_resume_prevents_any_rearming_or_target_write():
+    group, backends, _ = followers()
+    group.connect()
+    group.send_action(targets(backends))
+    group.pause()
+    before = mutation_calls(backends)
+    capture_started = threading.Event()
+    release_capture = threading.Event()
+    errors = []
+    original_capture = backends["left"].capture
+
+    def blocked_capture():
+        sample = original_capture()
+        capture_started.set()
+        if not release_capture.wait(timeout=1.0):
+            raise TimeoutError("test did not release mock capture")
+        return sample
+
+    def run_resume():
+        try:
+            group.resume()
+        except Exception as exc:
+            errors.append(exc)
+
+    def run_close():
+        try:
+            group.disconnect()
+        except Exception as exc:
+            errors.append(exc)
+
+    backends["left"].capture = blocked_capture
+    resumer = threading.Thread(target=run_resume)
+    closer = threading.Thread(target=run_close)
+    try:
+        resumer.start()
+        assert capture_started.wait(timeout=1.0)
+        closer.start()
+        deadline = time.monotonic() + 0.5
+        while group.is_connected and time.monotonic() < deadline:
+            time.sleep(0.001)
+        assert not group.is_connected
+        release_capture.set()
+        resumer.join(timeout=1.0)
+        closer.join(timeout=1.0)
+        assert not resumer.is_alive() and not closer.is_alive()
+        assert len(errors) == 1 and isinstance(errors[0], SafetyFault)
+        assert mutation_calls(backends) == before
+        assert all(not backend.opened for backend in backends.values())
+    finally:
+        release_capture.set()
+        if resumer.is_alive():
+            resumer.join(timeout=1.0)
+        if closer.is_alive():
+            closer.join(timeout=1.0)
+        group.disconnect()
+
+
+def test_slow_active_write_cannot_refresh_an_expired_stream():
+    group, backends, clock = followers()
+    group.connect()
+    action = targets(backends)
+    group.send_action(action)
+    clock.advance(0.02)
+    original_write = backends["left"].write
+
+    def slow_write(command, speed_percent, effort_mnm):
+        original_write(command, speed_percent, effort_mnm)
+        clock.advance(1.0)
+
+    backends["left"].write = slow_write
+    with pytest.raises(SafetyFault, match="timed out"):
+        group.send_action(action)
+    assert len(backends["left"].commands) == 2
+    assert len(backends["right"].commands) == 1
+    with pytest.raises(SafetyFault):
+        group.pause()
+    group.disconnect()

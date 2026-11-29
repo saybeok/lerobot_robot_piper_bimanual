@@ -20,6 +20,7 @@ from lerobot.teleoperators.teleoperator import Teleoperator
 from lerobot.utils.errors import DeviceAlreadyConnectedError, DeviceNotConnectedError
 
 from .control import FollowerGroup, LeaderGroup, validate_limits
+from .mock_camera import PiperMockCameraConfig  # noqa: F401 -- register the camera config for CLI parsing
 from .model import AXES, Backend, Limits, Role
 
 logger = logging.getLogger(__name__)
@@ -101,8 +102,8 @@ class PiperFollowerOptions(PiperOptions):
                 raise ValueError("Camera names must be nonempty and must not end with '.pos'")
             for attr in ("width", "height", "fps"):
                 value = getattr(config, attr, None)
-                if value is None or value <= 0:
-                    raise ValueError(f"Camera {name!r} must specify a positive {attr}")
+                if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                    raise ValueError(f"Camera {name!r} must specify a positive integer {attr}")
             color_mode = getattr(config, "color_mode", "rgb")
             if getattr(color_mode, "value", color_mode) != "rgb":
                 raise ValueError(f"Camera {name!r} must use RGB color mode")
@@ -347,6 +348,27 @@ class _FollowerDevice(_FactoryCalibration):
                 self._close_resources(suppress_errors=True)
             raise DeviceNotConnectedError()
         return self._group.send_action(action)
+
+    @property
+    def is_motion_paused(self) -> bool:
+        """Whether application commands are paused while feedback is monitored."""
+        return self._group.is_paused
+
+    def pause_motion(self) -> None:
+        """Pause new targets for saving/resetting; do not alter torque or mode.
+
+        This is a software lifecycle operation, not an emergency stop. A target
+        already accepted by the robot can still be in progress.
+        """
+        if not self.is_connected:
+            raise DeviceNotConnectedError()
+        self._group.pause()
+
+    def resume_motion(self) -> None:
+        """Resume only a healthy session; the next target must match both arms."""
+        if not self.is_connected:
+            raise DeviceNotConnectedError()
+        self._group.resume()
 
     def _close_resources(self, *, suppress_errors: bool) -> None:
         errors: list[Exception] = []

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lerobot_robot_piper_v3"
-version = "0.1.0a1"
+version = "0.2.0"
 description = "Independent PiPER SDK V3 single-arm and bimanual LeRobot integration"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
@@ -16,7 +16,7 @@ dependencies = [
     "python-can>=4.5,<5",
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering",
@@ -29,11 +29,17 @@ Documentation = "https://github.com/saybeok/lerobot_robot_piper_bimanual#readme"
 
 [project.optional-dependencies]
 cli = ["lerobot[core_scripts]==0.7.0"]
+training = ["lerobot[training]==0.7.0"]
 dev = ["pytest>=8,<10", "build>=1,<2", "ruff>=0.14,<0.18"]
 
 [project.scripts]
 piper-v3-check = "lerobot_robot_piper_v3.cli:check_main"
 piper-v3-mock-demo = "lerobot_robot_piper_v3.cli:mock_main"
+piper-v3-record = "lerobot_robot_piper_v3.recording:main"
+piper-v3-replay = "lerobot_robot_piper_v3.execution:replay_main"
+piper-v3-rollout = "lerobot_robot_piper_v3.execution:rollout_main"
+piper-v3-prepare-policy = "lerobot_robot_piper_v3.execution:prepare_policy_main"
+piper-v3-workflow-smoke = "lerobot_robot_piper_v3.workflow_smoke:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

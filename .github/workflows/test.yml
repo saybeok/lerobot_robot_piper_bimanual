@@ -20,7 +20,9 @@ jobs:
       - name: Install CPU-only PyTorch
         run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - name: Install plugin and development dependencies
-        run: python -m pip install -e '.[cli,dev]'
+        run: python -m pip install -e '.[cli,training,dev]'
+      - name: Check installed dependencies
+        run: python -m pip check
       - name: Lint Python source and tests
         run: ruff check src tests
       - name: Check Python formatting
@@ -31,6 +33,23 @@ jobs:
       - name: Run synthetic bimanual demonstration
         timeout-minutes: 1
         run: piper-v3-mock-demo --seconds 2 --fps 30
+      - name: Record, resume, train, replay and run a policy
+        timeout-minutes: 10
+        env:
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+          HF_HUB_OFFLINE: '1'
+        run: piper-v3-workflow-smoke --output-dir "$RUNNER_TEMP/piper-workflow"
+      - name: Save workflow report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workflow-report
+          path: |
+            ${{ runner.temp }}/piper-workflow/report.json
+            ${{ runner.temp }}/piper-workflow/*.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Build wheel and source distribution
         timeout-minutes: 5
         run: python -m build

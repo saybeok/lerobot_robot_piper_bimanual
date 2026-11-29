@@ -301,28 +301,107 @@ class FollowerGroup(_Group):
         self.allow_motion = allow_motion
         self.allow_mode_transition = allow_mode_transition
         self._last_commands: dict[str, ArmCommand] | None = None
+        self._lifecycle_lock = threading.RLock()
+        self._paused = False
+        self._needs_alignment = False
+
+    @property
+    def is_paused(self) -> bool:
+        """Whether an explicit pause currently prevents all target writes."""
+        with self._lifecycle_lock:
+            return self._paused
+
+    def pause(self) -> None:
+        """Suspend target updates for an intentional episode/save interval.
+
+        An in-flight paired write may finish before this method returns. No
+        motor, mode, role, calibration or position command is issued here.
+        The last accepted target may still execute: this is not a robot stop.
+
+        Only the command-update deadline is suspended. Connected feedback and
+        the mode/enable state of an already armed robot remain monitored. A
+        missed ACTIVE deadline or existing fault cannot be cleared by pausing.
+        Repeated calls while paused are harmless and do not change hardware.
+        """
+        self._require_connected()
+        if not self._command_lock.acquire(timeout=1.0):
+            raise self._latch("Timed out waiting for an in-flight command before pause.")
+        try:
+            with self._lifecycle_lock:
+                self._require_connected()
+                samples = self._capture_all()
+                self._require_connected()
+                if self._armed:
+                    # Check BEFORE setting _paused so an expired ACTIVE stream
+                    # cannot use pause/resume as an implicit fault reset.
+                    self._check_running(samples)
+                self._paused = True
+                self._needs_alignment = True
+        except Exception as exc:
+            raise self._latch(str(exc)) from exc
+        finally:
+            self._command_lock.release()
+
+    def resume(self) -> None:
+        """End an explicit pause without sending any robot command.
+
+        The next action must pass fresh feedback and startup alignment checks
+        for both arms. An already armed robot is not enabled or reconfigured
+        again. Its next action must arrive within command_timeout_s. Calling
+        resume on an ACTIVE stream does not renew that deadline or clear a
+        fault. A controller which has never sent an action retains its usual
+        explicit first-action arming path.
+        """
+        self._require_connected()
+        if not self._command_lock.acquire(timeout=1.0):
+            raise self._latch("Timed out waiting for an in-flight command before resume.")
+        try:
+            with self._lifecycle_lock:
+                self._require_connected()
+                samples = self._capture_all()
+                self._require_connected()
+                if self._armed:
+                    self._check_running(samples)
+                if not self._paused:
+                    return
+                self._paused = False
+                self._needs_alignment = True
+                self._last_commands = None
+                self._last_command_at = self.clock() if self._armed else None
+        except Exception as exc:
+            raise self._latch(str(exc)) from exc
+        finally:
+            self._command_lock.release()
 
     def get_observation(self) -> dict[str, float]:
         self._require_connected()
         try:
-            samples = self._capture_all()
-            if self._armed:
-                self._check_running(samples)
-            return self._values(samples)
+            with self._lifecycle_lock:
+                self._require_connected()
+                samples = self._capture_all()
+                self._require_connected()
+                if self._armed:
+                    self._check_running(samples)
+                return self._values(samples)
         except Exception as exc:
             raise self._latch(str(exc)) from exc
 
-    def _check_running(self, samples: Mapping[str, ArmSample]) -> None:
+    def _check_command_deadline(self) -> None:
         if (
-            self._last_command_at is not None
+            not self._paused
+            and self._last_command_at is not None
             and self.clock() - self._last_command_at > self.limits.command_timeout_s
         ):
             raise SafetyFault(
                 "Command stream timed out; recreate the controller and realign before rearming."
             )
-        for side, sample in samples.items():
-            if sample.ctrl_mode != 1 or not all(sample.enabled) or not sample.gripper_enabled:
-                raise SafetyFault(f"{side or 'arm'}: CAN mode or an enable bit was lost.")
+
+    def _check_running(self, samples: Mapping[str, ArmSample]) -> None:
+        with self._lifecycle_lock:
+            self._check_command_deadline()
+            for side, sample in samples.items():
+                if sample.ctrl_mode != 1 or not all(sample.enabled) or not sample.gripper_enabled:
+                    raise SafetyFault(f"{side or 'arm'}: CAN mode or an enable bit was lost.")
 
     def _guard_pose(
         self, commands: Mapping[str, ArmCommand], samples: Mapping[str, ArmSample], *, startup: bool
@@ -431,11 +510,24 @@ class FollowerGroup(_Group):
         if not self._command_lock.acquire(blocking=False):
             raise self._latch("Concurrent send_action calls are unsupported.")
         try:
+            self._require_connected()
+            with self._lifecycle_lock:
+                if self._paused:
+                    # An explicit pause is not a fault. Refuse this call without
+                    # changing the paused state, so a later explicit resume works.
+                    raise SafetyFault("Controller is paused; call resume() before sending an action.")
+            return self._send_action_locked(action)
+        finally:
+            self._command_lock.release()
+
+    def _send_action_locked(self, action: Mapping[str, float]) -> dict[str, float]:
+        """Execute with _command_lock held; lifecycle transitions cannot interleave."""
+        try:
             if not self.allow_motion:
                 raise SafetyFault("Motion is disabled. Explicitly set allow_motion=true after inspection.")
             commands = self._validate_targets(action)
             samples = self._capture_all()
-            self._guard_pose(commands, samples, startup=not self._armed)
+            self._guard_pose(commands, samples, startup=not self._armed or self._needs_alignment)
             starting = not self._armed
             if starting:
                 self._prepare(commands, samples)
@@ -448,7 +540,10 @@ class FollowerGroup(_Group):
                 else {}
             )
             for side, backend in self.backends.items():
-                self._require_connected()
+                with self._lifecycle_lock:
+                    self._require_connected()
+                    if not starting:
+                        self._check_command_deadline()
                 backend.write(commands[side], self.limits.speed_percent, self.limits.gripper_effort_mnm)
             if starting:
                 samples = self._wait_for(
@@ -460,27 +555,40 @@ class FollowerGroup(_Group):
                 )
                 if any(s.ctrl_mode != 1 or not all(s.enabled) for s in samples.values()):
                     raise SafetyFault("Control mode/enable changed during first command.")
-            self._last_commands = commands
-            self._last_command_at = self.clock()
-            self._armed = True
-            if self._use_watchdog and self._thread is None:
-                self._thread = threading.Thread(
-                    target=self._watch, name="piper-command-watchdog", daemon=True
-                )
-                self._thread.start()
+            with self._lifecycle_lock:
+                self._require_connected()
+                if not starting:
+                    # A slow write must not silently renew an already expired
+                    # command stream even if the monitor was not scheduled.
+                    self._check_command_deadline()
+                self._last_commands = commands
+                self._last_command_at = self.clock()
+                self._armed = True
+                self._needs_alignment = False
+                if self._use_watchdog and self._thread is None:
+                    self._thread = threading.Thread(
+                        target=self._watch, name="piper-command-watchdog", daemon=True
+                    )
+                    self._thread.start()
             # Never clip within Robot.send_action: lerobot-record v0.7.0 stores
             # the input action, not this return value. CAN quantization is 0.001.
             return {key: float(action[key]) for key in self.features}
         except Exception as exc:
             raise self._latch(str(exc)) from exc
-        finally:
-            self._command_lock.release()
 
     def _watch(self) -> None:
         while not self._stop.wait(min(0.02, self.limits.command_timeout_s / 4)):
-            if not self._armed or self._fault or not self._connected:
-                continue
-            try:
-                self._check_running(self._capture_all())
-            except Exception as exc:
-                self._latch(str(exc))
+            # Serializing sample/check with pause/resume prevents a monitor
+            # iteration begun before pause from latching a stale deadline after
+            # the intentional pause has taken effect.
+            with self._lifecycle_lock:
+                if self._stop.is_set() or not self._armed or self._fault or not self._connected:
+                    continue
+                try:
+                    samples = self._capture_all()
+                    if self._stop.is_set() or not self._connected:
+                        continue
+                    self._check_running(samples)
+                except Exception as exc:
+                    if not self._stop.is_set() and self._connected:
+                        self._latch(str(exc))

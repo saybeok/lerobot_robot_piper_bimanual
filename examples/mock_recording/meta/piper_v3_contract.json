@@ -1,0 +1,17 @@
+{
+  "piper_v3_units": {
+    "joint_position": "degree",
+    "gripper_position": "mm"
+  },
+  "piper_v3_schema_version": 1,
+  "piper_v3_action_semantics": "absolute_targets",
+  "piper_v3_data_source": {
+    "robot": "mock",
+    "teleop": "mock",
+    "cameras": {
+      "front": "mock"
+    }
+  },
+  "piper_v3_repo_id": "local/piper_workflow",
+  "piper_v3_timestamp_semantics": "nominal_frame_index_divided_by_fps"
+}

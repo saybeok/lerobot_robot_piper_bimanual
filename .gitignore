@@ -16,3 +16,4 @@ dist/
 *.log
 local_data/
 test-output/
+outputs/

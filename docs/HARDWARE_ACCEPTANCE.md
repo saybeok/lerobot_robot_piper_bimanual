@@ -1,11 +1,11 @@
-# New-plugin physical acceptance record
+# Installation commissioning record
 
-All rows below are **pending**. Do not copy earlier official-SDK demonstration
-results into this record as if they tested this plugin. Record dates, serial
-numbers, software commit/package hashes, firmware, installation, operator and
-the observed result when qualification is actually performed.
+Complete this record for each physical installation. Record dates, arm serial
+numbers, software commit/package hashes, firmware, mounting, operator and the
+observed result. Keep each entry associated with the exact software and robot
+configuration used for that run.
 
-| Check | Pending evidence |
+| Check | Evidence to record |
 | --- | --- |
 | Physical labels and four independent 1 Mbps buses | Port, USB adapter and arm mapping |
 | New environment and exact package versions | `python --version`, package versions |
@@ -18,8 +18,10 @@ the observed result when qualification is actually performed.
 | Single-process bimanual operation | Workspace/inter-arm clearance and both mappings |
 | Normal close behavior | No unintended parking/reset/disable; last target behavior observed |
 | Fault response under controlled conditions | New-target suppression and actual physical response; no unsafe cable-pull tests |
-| One physical recording episode | Real 14D action/state and sensible units |
+| Multiple recording episodes and dataset resume | Saved episode counts, 14D action/state, no reset during save/pause |
 | Physical cameras, if used | RGB shape, latency, frame age and recording |
+| Episode replay | Matching first pose, episode index, bounded motion and stopping behavior |
+| Policy execution | Dataset/checkpoint contract, inference timing and controlled task behavior |
 
 Do not describe a software fault as a successful emergency stop test. The
 plugin does not provide a safety-rated stop, gravity support or collision

@@ -1,70 +1,102 @@
-# Validation record
+# Validation record — 0.2.0
 
-Prepared 2026-11-29. These results concern this source package, not the user's
-physical arms. No real CAN interface, robot or physical camera was opened.
+Executed on 2026-11-29. The software checks use mock arms, synthetic RGB images,
+and the official PiPER SDK on python-can VirtualBus. Dataset storage, H.264
+encoding/decoding, LeRobot training, checkpoint loading and policy inference
+are real library executions. Physical robots and cameras were not connected
+to this validation host.
 
-This report records local validation before the initial repository publication.
-The publication flags in `validation-results.json` describe that original session.
-For checks of current commits, see [GitHub Actions](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml).
+## Results
 
-## Reproducible versions
-
-- Python 3.12.14 (Linux x86_64 validation host).
-- PiPER SDK 0.7.0a1, official tag/commit
-  `b847e5393a7ce6ff8508d713eca7bdd3a42421b4`.
-- LeRobot 0.7.0, official tag/commit
-  `410c095eacc0011d998a73383eb94abed2715af0`.
-- python-can 4.6.1; CPU PyTorch 2.15.0+cpu.
-- Exact installed environment snapshot: `validation-environment.txt`.
-
-The SDK is an alpha release. The package pins it because the bounded transport
-adapter and thread cleanup depend on that version's behavior.
-
-## Evidence
-
-| Test | Result |
+| Check | Executed result |
 | --- | --- |
-| Controller/SDK/LeRobot automated tests | 86 passed; see `validation-results.json` and `pytest.txt` |
-| Ruff static checks and format | Passed |
-| Installed dependency consistency (`pip check`) | No broken requirements |
-| Official SDK on python-can VirtualBus | Connect/read/actual command encoding/close passed |
-| Native `lerobot-teleoperate --help` | Four device types auto-discovered, exit 0 |
-| Native mock bimanual teleoperate | 2 seconds at 30 FPS, 60 loop ticks, exit 0 |
-| Native mock bimanual record | 1 episode, 60 frames, local-only, exit 0 |
-| Stored `action` | Shape (60, 14), finite |
-| Stored `observation.state` | Shape (60, 14), finite |
-| Saved dataset reload with `LeRobotDataset` | Passed |
-| Physical arms/cameras/training | Not performed |
+| Automated regression suite | **142 passed**, 0 failed, 0 skipped; 17.58 s |
+| Python lint and formatting | Ruff checks passed |
+| Installed dependency consistency | `pip check` passed |
+| Official SDK transport integration | V3 connect/read, command encoding, bounded transmit and close on VirtualBus |
+| RGB multi-episode recording | 2 episodes, 20 frames, H.264 video |
+| Dataset resume in a new CLI process | 1 additional episode; total **3 episodes / 30 frames / 10 FPS** |
+| Actual `LeRobotDataset` reload | 14D action/state, RGB tensor `(3, 64, 64)`, PyAV video decoding |
+| Native `lerobot-train` | ACT trained for 3 CPU optimizer steps |
+| Native training resume | Training state restored at step 3 and advanced to step 4 |
+| Checkpoint preparation | Dataset feature/unit contract and checkpoint file hashes saved |
+| Stored episode replay | 3 actions dispatched to both mock followers |
+| Saved ACT policy execution | Saved processors and model loaded; 3 actions dispatched to both mock followers |
+| Additional policy integration | State-only GaussianActor checkpoint executed in the regression suite |
 
-`record-validation.json` records the exact feature order and results. The
-sample in `examples/mock_recording/` is synthetic static data, not a robot
-demonstration or a useful policy-training dataset. It is included to inspect
-the real LeRobot storage schema.
+The ACT run is deliberately small: it verifies the complete software path,
+not task performance. The dataset uses static mock positions and synthetic
+RGB images. Train a task policy from representative demonstrations.
 
-`torchcodec` could not load a compatible shared library on the validation host;
-the upstream code reported a PyAV fallback. State-only recording/reloading
-succeeded. This does not establish camera video encoding/decoding compatibility.
+## Reproduce
 
-## Failure paths covered
+From the repository, after installing `.[cli,training,dev]`:
 
-- Missing/stale individual joint, gripper or motor-status frame.
-- Frame receive skew, future/invalid/reversed timestamps and kernel queue age.
-- Gripper angle-mode rejection; local TX echo excluded from live leader input.
-- Duplicate port, process lock collision and partial connection cleanup.
-- Explicit motion permission, complete keys, finite values and physical-unit bounds.
-- Both-arm startup alignment before any target write.
-- Teaching-recording rejection; optional standby-to-CAN transition and fresh acknowledgements.
-- Bounded enable/mode/transport failures and one-side transmit failure.
-- Command-timeout watchdog, rate guards and tracking mismatch.
-- No automatic rearm, torque drop, role/zero changes or parking.
-- Concurrent shutdown while a write is pending.
-- LeRobot device construction/discovery, 14D feature and dataset contract,
-  camera contract/cleanup and disconnect exception handling.
+```bash
+ruff check src tests
+ruff format --check src tests
+python -m pip check
+python -m pytest -q
+piper-v3-workflow-smoke --output-dir ./test-output/workflow-check
+python -m build
+```
 
-## Not established
+Use a new workflow output directory. The check runs the actual installed CLIs
+in separate processes, with local-only model/dataset access and bounded
+command timeouts. It saves a JSON report and individual command logs.
 
-These tests do not prove physical tracking latency, actuator speed, collision
-avoidance, mechanical limits, stopping distance, gravitational support, safe
-behavior after a host crash, camera synchronization, physical policy replay or
-safe deployment. `HARDWARE_ACCEPTANCE.md` remains pending. The user's previous
-official SDK tests are not relabeled as tests of this new package.
+[GitHub Actions](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml)
+repeats the regression suite, synthetic workflow and package build on pushes
+and pull requests. Each run retains its workflow report and command logs as
+an artifact.
+
+## Evidence files
+
+- [validation-results.json](validation-results.json): environment and aggregate results.
+- [pytest.txt](pytest.txt): complete concise regression output.
+- [workflow-report.json](workflow-report.json): record, resume, train, resume,
+  replay and rollout results from the executed workflow.
+- [record-validation.json](record-validation.json): stored tensor shapes,
+  channel order, source and camera encoding.
+- [validation-environment.txt](validation-environment.txt): installed dependency snapshot.
+- [Synthetic RGB dataset](../examples/mock_recording/README.md): the stored
+  three-episode fixture, including its Parquet metadata and MP4 files.
+
+## Execution environment
+
+- Linux x86_64, Python 3.12.14.
+- LeRobot 0.7.0; upstream tag/commit
+  `410c095eacc0011d998a73383eb94abed2715af0`.
+- PiPER SDK 0.7.0a1; upstream tag/commit
+  `b847e5393a7ce6ff8508d713eca7bdd3a42421b4`.
+- python-can 4.6.1, CPU PyTorch 2.15.0+cpu, PyAV 15.1.0.
+
+The SDK is pinned because the transport adapter depends on that version's
+thread, frame and command APIs. PyAV is explicitly selected for the tested
+video paths. The environment snapshot describes this host; installation on
+a GPU workstation uses the appropriate PyTorch build.
+
+## Failure paths exercised
+
+- Missing, stale, future, reversed or excessively skewed CAN feedback;
+  old frames queued in the kernel and local transmit echo.
+- Duplicate ports, ownership lock conflicts and partial connection failures.
+- Missing motion permission, incomplete/non-finite targets, joint/gripper
+  bounds, startup mismatch, tracking error and excessive target rate.
+- Teaching-mode restrictions, checked mode transition, fresh enable feedback,
+  bounded transport failures, one-side write failure and command timeout.
+- Pause during a pending write, stale feedback while paused, expired commands,
+  repeated resume, first-action alignment/deadline after resume and shutdown races.
+- RGB camera contract, frame age, cleanup, multiple episodes, append schema
+  validation, interrupted recording and dataset finalization after a device error.
+- Invalid episode timing, frame indices, channel order, units and later corrupt
+  actions caught before connecting; model/preprocessor file modification rejected.
+- Slow first enable, slow active inference, KeyboardInterrupt and device cleanup.
+
+## Installation records
+
+[HARDWARE_ACCEPTANCE.md](HARDWARE_ACCEPTANCE.md) is the procedure and record form
+for each installed robot system. It captures actual CAN mapping, mode, motor
+feedback, physical tracking, stopping behavior and camera timing. These are
+properties of the installed robot and computer; the software results above
+are not substituted for those measurements.

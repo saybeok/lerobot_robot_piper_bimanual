@@ -30,6 +30,7 @@ from lerobot_robot_piper_v3.devices import (
     PiperV3LeaderConfig,
 )
 from lerobot_robot_piper_v3.mock_backend import MockBackend
+from lerobot_robot_piper_v3.mock_camera import PiperMockCamera, PiperMockCameraConfig
 from lerobot_robot_piper_v3.model import AXES
 
 
@@ -268,3 +269,52 @@ def test_leader_cleanup_error_does_not_abort_upstream_follower_cleanup(monkeypat
     follower.disconnect()
     assert cleaned == ["leader", "follower"]
     assert "Leader cleanup failed" in caplog.text
+
+
+def test_mock_camera_factory_nonblocking_rgb_and_freshness():
+    now = [10.0]
+    config = PiperMockCameraConfig(width=32, height=24, fps=10)
+    assert isinstance(make_device_from_device_class(config), PiperMockCamera)
+    camera = PiperMockCamera(config, clock=lambda: now[0])
+    camera.connect()
+    first = camera.read_latest(max_age_ms=100)
+    assert first.shape == (24, 32, 3)
+    assert first.dtype == np.uint8
+    now[0] += 0.05
+    np.testing.assert_array_equal(camera.read_latest(max_age_ms=100), first)
+    with pytest.raises(TimeoutError, match="frame age"):
+        camera.read_latest(max_age_ms=20)
+    now[0] += 0.06
+    assert not np.array_equal(camera.read_latest(max_age_ms=100), first)
+    camera.disconnect()
+    with pytest.raises(DeviceNotConnectedError):
+        camera.read_latest()
+
+
+def test_device_pause_resume_is_read_only_and_keeps_camera_observation_available(tmp_path):
+    follower = BiPiperV3Follower(
+        BiPiperV3FollowerConfig(
+            backend="mock",
+            left_port="mock_f1",
+            right_port="mock_f2",
+            allow_motion=True,
+            calibration_dir=tmp_path,
+            cameras={"front": PiperMockCameraConfig()},
+        )
+    )
+    follower.connect()
+    try:
+        observation = follower.get_observation()
+        action = {key: observation[key] for key in follower.action_features}
+        follower.send_action(action)
+        before = [list(backend.calls) for backend in follower._group.backends.values()]
+        follower.pause_motion()
+        assert follower.is_motion_paused
+        assert follower.get_observation()["front"].shape == (48, 64, 3)
+        follower.resume_motion()
+        assert not follower.is_motion_paused
+        after = [list(backend.calls) for backend in follower._group.backends.values()]
+        assert after == before
+        follower.send_action(action)
+    finally:
+        follower.disconnect()

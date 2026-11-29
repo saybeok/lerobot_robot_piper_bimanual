@@ -1,14 +1,14 @@
 {
   "robot_type": "bi_piper_v3_follower",
-  "fps": 30,
-  "total_frames": 60,
-  "episodes": 1,
+  "fps": 10,
+  "episodes": 3,
+  "total_frames": 30,
   "action_shape": [
-    60,
+    30,
     14
   ],
   "state_shape": [
-    60,
+    30,
     14
   ],
   "ordered_names": [
@@ -30,6 +30,17 @@
   "all_finite": true,
   "static_mock_action_matches_state": true,
   "actual_lerobot_reload": true,
-  "hardware": false,
-  "cameras": false
+  "hardware_opened": false,
+  "camera": {
+    "name": "front",
+    "source": "synthetic",
+    "width": 64,
+    "height": 64,
+    "codec": "h264",
+    "decoder": "pyav"
+  },
+  "session_operations": {
+    "initial_episodes": 2,
+    "appended_episodes": 1
+  }
 }
