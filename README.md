@@ -1,23 +1,29 @@
-# PiPER V3 for LeRobot
+# PiPER Bimanual for LeRobot
 
 [![Software checks](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml)
 
-Independent single-arm and bimanual PiPER integration using AgileX's official
-SDK V3 and the standard Hugging Face LeRobot plugin interface.
+Control two PiPER leaders and two followers through four independent CAN
+interfaces in a single LeRobot process. The integration uses AgileX PiPER SDK V3
+and LeRobot's standard Robot/Teleoperator interfaces, with 14-dimensional
+actions and observations for both arms. Single leader/follower pairs are also
+supported.
 
-**Development preview 0.1.0a1. Software-tested; this plugin has not been run on
-physical robots.** It is a community integration, not an AgileX or Hugging Face
-product. No WeGo package is imported or required.
+The project targets the full LeRobot workflow: **teleoperation → data collection
+→ policy training → dataset replay and policy execution**. The current release
+is **0.1.0a1 (alpha)**; the table below distinguishes implemented functionality
+from integration and validation still in progress.
 
 [한국어 시작 안내](docs/QUICKSTART_KO.md) · [Safety and limitations](docs/SAFETY.md) ·
-[Validation](docs/VALIDATION.md) · [Contribution plan](docs/CONTRIBUTION_PLAN.md)
+[Validation](docs/VALIDATION.md) · [Roadmap](ROADMAP.md)
 
-Source repository: [saybeok/lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual).
-The GitHub repository is named `lerobot_robot_piper_bimanual`; the installable
-Python package and import remain `lerobot_robot_piper_v3`. CLI commands and
-device type names below use the package's existing V3 names.
+| Reference | Name |
+| --- | --- |
+| Repository | [saybeok/lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual) |
+| Python package / import | `lerobot_robot_piper_v3` |
+| Single-arm device types | `piper_v3_leader`, `piper_v3_follower` |
+| Bimanual device types | `bi_piper_v3_leader`, `bi_piper_v3_follower` |
 
-## Scope
+## Current scope — 0.1.0a1
 
 | Capability | Status |
 | --- | --- |
@@ -27,13 +33,15 @@ device type names below use the package's existing V3 names.
 | 14-dimensional action and observation state | Tested through native record + reload |
 | Optional RGB cameras | Implemented; software contract tested, physical camera capture untested |
 | Official V3 command encoding | Tested with the real SDK and python-can VirtualBus |
+| Physical teleoperation and recording | Not yet validated with this plugin |
+| Policy training | Integration goal; training recipes and model compatibility not yet validated |
+| Dataset replay and policy execution | Integration goal; end-to-end operation not yet validated |
 | Physical robot latency, collision avoidance, emergency stop | Not validated or provided |
 | Roles, CAN renaming, zero calibration, automatic parking | Intentionally outside runtime control |
 
 The SDK command adapter is pinned to `piper_sdk==0.7.0a1`; LeRobot is pinned to
-`0.7.0`. Use Python 3.12 on Linux for the initial validation path. Source was
-reviewed against SDK commit `b847e5393a7ce6ff8508d713eca7bdd3a42421b4` and LeRobot
-commit `410c095eacc0011d998a73383eb94abed2715af0`.
+`0.7.0`. Use Python 3.12 on Linux. See [Validation](docs/VALIDATION.md) for the
+tested dependency set and [Data and API](docs/DATA_AND_API.md) for interface details.
 
 ## Install in a separate environment
 
@@ -52,11 +60,11 @@ python -m pip install -e ".[cli,dev]"
 If using a source ZIP instead, run the installation commands from its extracted
 directory containing `pyproject.toml`.
 
-The CPU PyTorch command is for teleoperation/recording development, not GPU
-training. The SDK is prerelease software and is selected by an exact version.
+The CPU PyTorch command supports teleoperation and recording. For GPU training,
+install a PyTorch build compatible with the GPU driver in a dedicated training
+environment. The SDK is prerelease software and is selected by an exact version.
 On Ubuntu, `iproute2` and `can-utils` are needed for physical CAN inspection;
 install compiler/Python development headers if a dependency requires building.
-The installer does not alter the existing `piper` or `piper_official` environments.
 
 ## First run: no hardware
 
@@ -78,7 +86,7 @@ Stop all other robot control programs before opening the same ports.
 piper-v3-check
 ```
 
-The default mapping matches the tested user's setup:
+Default four-CAN mapping:
 
 | Logical side | Leader | Follower |
 | --- | --- | --- |
@@ -114,8 +122,8 @@ lerobot-teleoperate \
     --fps=30
 ```
 
-This creates one bimanual robot and one bimanual teleoperator, not two background
-processes. CAN writes still occur sequentially, not atomically or at a shared
+Both pairs share one bimanual robot, one bimanual teleoperator and a single
+control loop. CAN writes still occur sequentially, not atomically or at a shared
 hardware clock. `connect()` is read-only; the first valid `send_action()` may
 change mode/enable motors and send targets because `allow_motion=true` was
 explicitly selected. No implicit return to zero is performed.
@@ -203,7 +211,7 @@ If a follower remains in teaching mode after recording has stopped, optional
 the manufacturer's posture requirements before permitting a mode transition.
 The plugin never changes a leader's mode or Master/Slave roles.
 
-## Development and attribution
+## Development
 
 ```bash
 ruff check src tests
@@ -212,9 +220,8 @@ python -m pytest -q
 python -m build
 ```
 
-This code was developed with substantial AI assistance. Human source review
-and new-plugin physical acceptance are required before release as a validated
-hardware integration. No GitHub PR or PyPI release has been submitted.
+See [Contributing](CONTRIBUTING.md), [Attribution](NOTICE) and the
+[Contribution plan](docs/CONTRIBUTION_PLAN.md) for review and contribution guidance.
 
 Upstream sources:
 

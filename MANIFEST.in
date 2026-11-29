@@ -1,4 +1,4 @@
-include README.md LICENSE NOTICE CHANGELOG.md CONTRIBUTING.md
+include README.md ROADMAP.md LICENSE NOTICE CHANGELOG.md CONTRIBUTING.md
 recursive-include docs *.md *.json *.txt
 recursive-include examples *.sh *.json *.parquet
 recursive-include tests *.py

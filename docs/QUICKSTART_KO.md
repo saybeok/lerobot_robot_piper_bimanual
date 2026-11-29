@@ -1,24 +1,26 @@
-# PiPER V3 양팔 플러그인 시작 안내
+# PiPER 양팔 LeRobot 시작 안내
 
-## 현재 완성도
+## 개요
 
-이 패키지는 AgileX SDK V3와 LeRobot을 연결하는 **독립 개발 검토본(0.1.0a1)**입니다.
-제조사 공식 완성품이나 안전 인증 소프트웨어가 아닙니다. 기존 WeGo 코드를
-수정하거나 의존하지 않습니다. 실제 로봇이 없는 환경에서 mock·가상 CAN·실제
-LeRobot 데이터셋 저장을 검증했으며, 새 플러그인의 실기 추종은 아직 검증하지 않았습니다.
+PiPER 리더 2대와 팔로워 2대를 LeRobot에서 제어하고 데이터를 수집하는 양팔
+플러그인입니다. AgileX SDK V3와 4개의 독립 CAN 채널을 사용하며, 한 프로세스에서
+좌우 팔을 함께 제어합니다. 각 팔의 관절 6개와 그리퍼를 합쳐 14차원 action/state를
+사용합니다. 단일 리더·팔로워 구성도 지원합니다.
 
-앞서 현장에서 성공한 공식 SDK 그리퍼·관절 예제와 기존 플러그인의 텔레옵은
-하드웨어 정상 작동의 참고 근거입니다. 새 코드의 실기 합격을 대신하지 않습니다.
+프로젝트의 개발 범위는 **텔레오퍼레이션, 데이터 수집, 정책 학습, 데이터 재생,
+학습한 정책 실행**까지 이어지는 LeRobot 작업 흐름입니다.
+단계별 구현·검증 항목은 [개발 로드맵](../ROADMAP.md)에서 관리합니다.
 
-공개 저장소는 [saybeok/lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual)입니다.
-GitHub 저장소 이름은 `lerobot_robot_piper_bimanual`이고, Python 패키지·import 이름은
-기존 검증을 유지하기 위해 `lerobot_robot_piper_v3`를 사용합니다. CLI와 device type
-이름도 아래 예제와 같이 유지합니다.
+| 항목 | 값 |
+| --- | --- |
+| 저장소 | [lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual) |
+| Python 패키지 | `lerobot_robot_piper_v3` |
+| 양팔 로봇 / 텔레오퍼레이터 | `bi_piper_v3_follower` / `bi_piper_v3_leader` |
+| 환경 | Ubuntu · Python 3.12 · LeRobot 0.7.0 · PiPER SDK 0.7.0a1 · CAN 1 Mbps |
 
 ## 1. 새 환경에 설치
 
-Ubuntu 터미널에서 공개 저장소를 내려받고 해당 폴더로 이동합니다.
-현재 작업 중인 `piper`, `piper_official` 환경은 그대로 두십시오.
+Ubuntu 터미널에서 저장소를 내려받고 전용 Python 환경에 설치합니다.
 
 ```bash
 git clone https://github.com/saybeok/lerobot_robot_piper_bimanual.git
@@ -109,11 +111,25 @@ lerobot-teleoperate \
 
 README의 `lerobot-record` 명령을 사용합니다. action/state는 각각 14차원이며
 관절은 도(degree), 그리퍼는 폭(mm)입니다. 현재 검증 범위는 카메라 없는 한 에피소드입니다.
-`--dataset.push_to_hub=false`로 로컬에 저장합니다. 연구용 실제 데이터는 아직 없습니다.
+`--dataset.push_to_hub=false`로 로컬에 저장합니다.
 
 여러 에피소드 저장 사이에는 watchdog이 작동할 수 있으므로, 첫 버전은
 `num_episodes=1`로 사용합니다. 카메라를 추가할 수 있는 인터페이스는 구현됐지만
 실제 카메라 동기화·영상 기록·GPU 학습은 별도 검증 대상입니다.
+
+## 지원 및 검증 현황
+
+다음은 버전 `0.1.0a1` 기준입니다. [검증 기록](VALIDATION.md)과
+[실기 점검표](HARDWARE_ACCEPTANCE.md)에 결과를 기록합니다.
+
+| 기능 | 현재 상태 |
+| --- | --- |
+| 단일·양팔 텔레오퍼레이션 | 구현됨 · mock 및 가상 CAN 검증 완료 |
+| 14차원 데이터 수집·저장·불러오기 | 카메라 없는 단일 에피소드 검증 완료 |
+| RGB 카메라 연결 | 인터페이스 구현됨 · 영상 기록과 실물 검증 예정 |
+| 여러 에피소드 수집·중단 후 재개 | 라이프사이클 연동 구현 예정 |
+| 정책 학습·데이터 재생·정책 실행 | 연동 절차 및 동작 검증 예정 |
+| 실제 PiPER 양팔 동작 | 이 플러그인으로 실기 검증 예정 |
 
 ## 자주 만나는 거부 메시지
 
