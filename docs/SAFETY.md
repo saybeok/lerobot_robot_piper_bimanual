@@ -12,7 +12,8 @@ operation, inspect the installation and identify the hardware stopping procedure
 | First action, default configuration | Refuses motion | Automatic alignment |
 | First action with `allow_motion=true` | Checks both targets, current poses, fresh status, mode, fresh enable feedback; writes goals | Collision-free movement |
 | Optional mode transition | STANDBY then CAN_CTRL with new feedback; only stopped teaching/standby accepted | Safe posture for the transition |
-| Stale data, malformed action, one-side failure | Latches fault; stops accepting new targets for the group | Braking/canceling an already accepted move |
+| Stale follower/continuous input, malformed action, one-side failure | Latches fault; stops accepting new targets for the group | Braking/canceling an already accepted move |
+| Explicit `event_hold` leader becomes quiet | Retains the last complete requested target; original receive times remain available | Detecting source power loss or disconnection from silence alone |
 | Command starvation | Background watchdog latches fault even if CAN feedback continues | A safety-rated watchdog on the robot controller |
 | Episode pause | Blocks new targets and suspends the command deadline; continues feedback/mode/enable monitoring | Braking or removing torque |
 | Explicit resume | Rechecks feedback and requires startup alignment on the next action | Clearing an existing fault |
@@ -50,11 +51,25 @@ No automatic stop command is treated as a guaranteed pose hold.
 ## Feedback and transport
 
 Each leader requires 155/156/157/159. Each follower requires status 2A1, joint
-pairs 2A5/2A6/2A7, gripper 2A8 and motor status 261..266. Every required frame is
-checked for age; each arm's three joint-pair frames and both arms' joint frames
-are checked for receive skew. This is not hardware-synchronized sampling.
-An idle leader still needs a validated live frame stream. Do not disable stale
-checks merely to accommodate a mode which sends only when moving.
+pairs 2A5/2A6/2A7, gripper 2A8 and motor status 261..266. Follower and default
+`continuous` leader frames require bounded age and joint receive skew, including
+the existing cross-arm check. This is not hardware-synchronized sampling.
+
+The opt-in `event_hold` input mode supports masters which are silent while
+stationary. It commits a new target only after all four per-side frames have
+advanced within one bounded receive window. A partial new burst holds the
+previous target only within that window and then faults if incomplete. Initial
+values are never synthesized. Left and right leaders are independent event
+sources and need not publish simultaneously. Cached targets retain their
+original receive timestamps; `quiet_or_offline` does not assert source health.
+
+During source silence, the follower continues to receive the same previously
+accepted target. Its fresh-feedback, mode/enable, tracking and per-command rate
+checks remain active. The rate interval is not expanded to the last leader
+event, and silence does not clear a fault or rearm the follower. A retained
+target can still finish moving the arm. A silent source power loss cannot be
+distinguished from normal idle without an independent validated heartbeat.
+See [LEADER_INPUT.md](LEADER_INPUT.md) for the precise contract and diagnostics.
 
 SDK 0.7.0a1 getters expose combined mutable caches, so the plugin uses an
 independent receive-only observer. Commands are encoded by the official SDK.

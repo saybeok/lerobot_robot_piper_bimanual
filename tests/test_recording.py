@@ -170,6 +170,79 @@ def test_resume_rejects_incompatible_units_before_opening_ports(tmp_path, create
         assert all(not backend.calls for backend in device._group.backends.values())
 
 
+def test_legacy_contract_resumes_as_continuous_without_rewriting_provenance(tmp_path):
+    config = config_for(tmp_path)
+    record(config)
+    path = config.dataset.root / CONTRACT_FILE
+    contract = json.loads(path.read_text())
+    del contract["piper_v3_leader_input_semantics"]
+    del contract["piper_v3_leader_idle_liveness"]
+    path.write_text(json.dumps(contract, indent=2) + "\n")
+    original = path.read_bytes()
+
+    result = record(replace(config, resume=True))
+    assert result.total_episodes == 2
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_resume_rejects_changed_leader_input_semantics_before_opening_ports(
+    tmp_path, created_devices, legacy
+):
+    config = config_for(tmp_path)
+    record(config)
+    if legacy:
+        path = config.dataset.root / CONTRACT_FILE
+        contract = json.loads(path.read_text())
+        del contract["piper_v3_leader_input_semantics"]
+        del contract["piper_v3_leader_idle_liveness"]
+        path.write_text(json.dumps(contract))
+    changed = replace(config, resume=True, teleop=replace(config.teleop, leader_input_mode="event_hold"))
+    with pytest.raises(ValueError, match="leader input semantics"):
+        record(changed)
+    for device in created_devices[-2:]:
+        assert all(not backend.calls for backend in device._group.backends.values())
+
+
+def test_event_input_records_held_target_with_live_follower_state(tmp_path, monkeypatch, created_devices):
+    config = config_for(tmp_path)
+    config = replace(
+        config,
+        teleop=replace(config.teleop, leader_input_mode="event_hold"),
+        dataset=replace(config.dataset, episode_time_s=0.6),
+    )
+    factory = recording.make_device_from_device_class
+
+    def create(config):
+        device = factory(config)
+        if isinstance(config, BiPiperV3LeaderConfig):
+            connect = device.connect
+
+            def connect_then_quiet(*args, **kwargs):
+                connect(*args, **kwargs)
+                for backend in device._group.backends.values():
+                    backend.refresh_frames = False
+
+            device.connect = connect_then_quiet
+        return device
+
+    monkeypatch.setattr(recording, "make_device_from_device_class", create)
+    result = record(config)
+    assert result.total_frames == 12
+    contract = json.loads((config.dataset.root / CONTRACT_FILE).read_text())
+    assert contract["piper_v3_leader_input_semantics"] == "event_target_hold"
+    assert contract["piper_v3_leader_idle_liveness"] == "unknown"
+    restored = LeRobotDataset(config.dataset.repo_id, root=config.dataset.root)
+    first = restored[0]
+    last = restored[11]
+    assert tuple(last["action"].shape) == tuple(last["observation.state"].shape) == (14,)
+    np.testing.assert_array_equal(first["action"].numpy(), last["action"].numpy())
+    np.testing.assert_array_equal(last["action"].numpy(), last["observation.state"].numpy())
+    assert all(not device.is_connected for device in created_devices)
+    with pytest.raises(ValueError, match="leader input semantics"):
+        record(replace(config, resume=True, teleop=replace(config.teleop, leader_input_mode="continuous")))
+
+
 def test_resume_rejects_camera_shape_or_channel_order_change(tmp_path, created_devices):
     config = config_for(tmp_path)
     record(config)

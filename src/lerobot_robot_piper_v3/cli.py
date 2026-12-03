@@ -12,7 +12,7 @@ from importlib.metadata import version
 
 from .control import FollowerGroup, LeaderGroup
 from .mock_backend import MockBackend
-from .model import Limits
+from .model import DataUnavailable, Limits
 
 
 def _positive(value: str) -> float:
@@ -29,6 +29,18 @@ def check_main() -> int:
     parser.add_argument("--leader-ports", nargs="+", default=["can_leader1", "can_leader2"])
     parser.add_argument("--follower-ports", nargs="+", default=["can_follower1", "can_follower2"])
     parser.add_argument("--timeout", type=_positive, default=5.0)
+    parser.add_argument(
+        "--leader-input-mode",
+        choices=("continuous", "event_hold"),
+        default="continuous",
+        help="Use event_hold for master arms that stop sending targets while stationary.",
+    )
+    parser.add_argument(
+        "--observe-seconds",
+        type=_positive,
+        default=1.0,
+        help="Observe each port for this long after its first complete sample (default: 1).",
+    )
     parser.add_argument("--mock", action="store_true", help="Use simulated arms; never open hardware.")
     args = parser.parse_args()
     ports = args.leader_ports + args.follower_ports
@@ -44,40 +56,112 @@ def check_main() -> int:
         "backend": "mock" if args.mock else "real",
         "motion_commands": False,
         "plugin_version": version("lerobot_robot_piper_v3"),
+        "leader_input_mode": args.leader_input_mode,
         "ports": [],
     }
-    failed = False
+    sessions = []
     for role, selected in (("leader", args.leader_ports), ("follower", args.follower_ports)):
         for port in selected:
             backend = backend_type(port, role)
             group_type = LeaderGroup if role == "leader" else FollowerGroup
+            if role == "leader" and args.leader_input_mode == "event_hold":
+                from .event_input import EventLeaderGroup
+
+                group_type = EventLeaderGroup
             group = group_type({"": backend}, limits=replace(Limits(), connect_timeout_s=args.timeout))
-            entry = {"port": port, "role_stream": role}
+            sessions.append(
+                {
+                    "backend": backend,
+                    "group": group,
+                    "first_sample_at": None,
+                    "entry": {"port": port, "role_stream": role},
+                    "done": False,
+                }
+            )
+    try:
+        # Open every receive path before waiting for input. The operator may
+        # then move the two leaders one at a time; neither needs to keep moving
+        # while the other port is being inspected. No controller is armed here.
+        for session in sessions:
             try:
-                group.connect()
-                sample = backend.capture()
+                session["backend"].open()
+            except Exception as exc:
+                session["entry"].update(ok=False, error=str(exc))
+                session["done"] = True
+        deadline = time.monotonic() + args.timeout
+        print(
+            f"CAN receive paths opened; waiting up to {args.timeout:g}s for initial input.",
+            file=sys.stderr,
+            flush=True,
+        )
+        if args.leader_input_mode == "event_hold":
+            print(
+                "Move each supported leader slightly, one at a time, to publish its initial target. "
+                "No follower motion is commanded. Quiet source liveness remains unknown.",
+                file=sys.stderr,
+                flush=True,
+            )
+        while any(not session["done"] for session in sessions):
+            for session in sessions:
+                if session["done"]:
+                    continue
+                group, entry = session["group"], session["entry"]
+                now = time.monotonic()
+                try:
+                    # Reuse exactly the runtime's sample validation, without
+                    # starting a motion session or claiming the source is live.
+                    sample = group._capture_all()[""]
+                except DataUnavailable as exc:
+                    if now >= deadline:
+                        entry.update(
+                            ok=False, error=str(exc), input_state="waiting_for_first_complete_sample"
+                        )
+                        if entry["role_stream"] == "leader":
+                            entry["note"] = (
+                                "A stationary master may be silent. No complete input event was observed; "
+                                "this does not by itself identify a hardware failure."
+                            )
+                        session["done"] = True
+                    continue
+                except Exception as exc:
+                    entry.update(ok=False, error=str(exc))
+                    session["done"] = True
+                    continue
+                if session["first_sample_at"] is None:
+                    session["first_sample_at"] = now
+                    print(f"{entry['port']}: first complete sample received.", file=sys.stderr, flush=True)
                 entry.update(asdict(sample))
                 entry["frame_age_ms"] = {
                     hex(i): round((time.monotonic() - t) * 1000, 2) for i, t in sample.frame_times
                 }
                 del entry["frame_times"]
                 entry["ok"] = True
-                if role == "leader" and not 0 <= sample.gripper_mm <= Limits().gripper_max_mm:
+                if entry["role_stream"] == "leader" and args.leader_input_mode == "event_hold":
+                    entry["input_status"] = group.input_status[""]
+                    entry["note"] = (
+                        "The stored value is the last accepted requested target. "
+                        "Silence cannot distinguish a stationary leader from a disconnected source."
+                    )
+                if entry["role_stream"] == "leader" and not 0 <= sample.gripper_mm <= Limits().gripper_max_mm:
                     entry["note"] = (
                         "Raw gripper requires a measured software scale/offset before teleoperation."
                     )
-                if role == "follower" and sample.ctrl_mode != 1:
+                if entry["role_stream"] == "follower" and sample.ctrl_mode != 1:
                     entry["note"] = "Feedback is live; follower is not yet in CAN_CTRL."
+                if now - session["first_sample_at"] >= args.observe_seconds:
+                    session["done"] = True
+            time.sleep(0.005)
+    except KeyboardInterrupt:
+        print("Read-only CAN check interrupted.", file=sys.stderr)
+        return 130
+    finally:
+        for session in reversed(sessions):
+            try:
+                session["backend"].close()
             except Exception as exc:
-                failed = True
-                entry.update(ok=False, error=str(exc))
-            finally:
-                try:
-                    group.disconnect()
-                except Exception as exc:
-                    failed = True
-                    entry["cleanup_error"] = str(exc)
-            result["ports"].append(entry)
+                session["entry"].update(ok=False, cleanup_error=str(exc))
+    result["ports"] = [session["entry"] for session in sessions]
+    failed = any(not entry.get("ok", False) for entry in result["ports"])
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if failed else 0
 

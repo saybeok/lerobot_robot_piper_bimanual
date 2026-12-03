@@ -1,4 +1,37 @@
-# Validation record — 0.2.0
+# Validation record
+
+## 0.2.1 — 2026-12-03
+
+The installation's master became silent while stationary, matching the SDK
+collaborator's [explanation](https://github.com/agilexrobotics/piper_sdk/issues/112#issuecomment-4515586181).
+Version 0.2.1 adds an explicit `event_hold` input contract while retaining
+continuous input and all existing follower guards.
+
+| Check | Executed result |
+| --- | --- |
+| Full regression suite | **184 passed**, 0 failed, 0 skipped; 23.73 s |
+| Event controller tests | 28 passed; startup, 12-second silence, independent sides, partial/invalid events and follower guards |
+| Actual SDK VirtualBus event tests | 2 passed; original timestamps preserved during silence, partial/full events and external CAN errors |
+| Read-only diagnostic tests | 5 passed; all receive paths, quiet reporting, missing initial input, faults and cleanup |
+| LeRobot device/recording tests | 31 passed; event mode, 14D targets, actual 600 ms quiet recording/reload and legacy contract resume |
+| Complete workflow with `event_hold` | RGB record/resume/reload, ACT train/resume, checkpoint preparation, replay and saved-policy execution passed |
+| Static and installed dependency checks | Ruff lint/format and `pip check` passed |
+
+The per-area counts are included in the full regression suite. These
+executions used mock devices and VirtualBus,
+with actual SDK, LeRobot dataset/video and policy code. The operator's real
+stationary-input observation identified the compatibility issue; the revised
+plugin's physical tracking is evaluated on the installed system.
+
+Evidence: [validation-0.2.1.json](validation-0.2.1.json),
+[pytest-0.2.1.txt](pytest-0.2.1.txt),
+[workflow-0.2.1.json](workflow-0.2.1.json).
+The new validation host uses Linux x86_64, Python 3.12.16, LeRobot 0.7.0,
+PiPER SDK 0.7.0a1, python-can 4.6.1 and CPU PyTorch 2.15.0+cpu.
+[GitHub Actions](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml)
+repeats the complete software checks and package build.
+
+## 0.2.0 — 2026-11-29
 
 Executed on 2026-11-29. The software checks use mock arms, synthetic RGB images,
 and the official PiPER SDK on python-can VirtualBus. Dataset storage, H.264

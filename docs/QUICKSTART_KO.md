@@ -39,7 +39,7 @@ Ubuntu의 CAN 점검에는 `iproute2`, `can-utils`를 사용합니다. 의존성
 ## 2. 장비 연결 전 소프트웨어 확인
 
 ```bash
-piper-v3-check --mock
+piper-v3-check --mock --leader-input-mode event_hold
 piper-v3-mock-demo --seconds 2 --fps 30
 piper-v3-workflow-smoke --output-dir ./test-output/workflow-check
 ```
@@ -60,7 +60,7 @@ piper-v3-workflow-smoke --output-dir ./test-output/workflow-check
 
 ```bash
 ip -br link show type can
-piper-v3-check
+piper-v3-check --leader-input-mode event_hold --timeout 30
 ```
 
 | 논리 채널 | 리더 포트 | 팔로워 포트 |
@@ -71,6 +71,12 @@ piper-v3-check
 실제 좌우 배치를 로봇·케이블 라벨과 대조하십시오. 네 포트는 1 Mbps로 UP 상태여야
 합니다. `piper-v3-check`는 상태를 읽으며, 모터 활성화·이름 변경·역할 변경·영점 설정을
 수행하지 않습니다. 설치 시 [장비 점검 절차](HARDWARE_ACCEPTANCE.md)를 따릅니다.
+
+PiPER 리더는 정지 중 목표 메시지 송신을 멈출 수 있습니다. 위 명령의
+`event_hold`는 이 동작을 위한 명시적인 입력 모드입니다. 수신 경로가 열렸다는
+안내 뒤에 리더를 한 대씩 작게 움직여 최초 입력을 발생시키십시오. 팔로워를
+움직이는 명령은 보내지 않습니다. `quiet_or_offline`은 마지막 목표가 저장돼
+있지만 현재 리더의 통신 생존 여부는 알 수 없다는 뜻입니다.
 
 ## 4. 양팔 텔레오퍼레이션
 
@@ -86,6 +92,8 @@ lerobot-teleoperate \
   --teleop.type=bi_piper_v3_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
+  --teleop.leader_input_mode=event_hold \
+  --teleop.connect_timeout_s=60 \
   --fps=30
 ```
 
@@ -98,6 +106,13 @@ lerobot-teleoperate \
 자동으로 원점에 복귀하거나 자세를 맞추지 않습니다. 그리퍼 원시값과 실제 열린 폭이
 다르면 측정한 `--teleop.gripper_scale`, `--teleop.gripper_offset_mm`을 명시합니다.
 관절 단위는 도(degree), 그리퍼 단위는 열린 폭(mm)입니다.
+
+`event_hold`에서는 각 리더가 최초 완성된 목표 묶음을 보낼 때까지 최대 60초
+기다립니다. 두 리더를 차례로 확인할 수 있으며, 초기 목표가 확보되기 전에는
+팔로워 동작을 시작하지 않습니다. 이후 정지 중에는 마지막 목표를 유지합니다.
+새 목표가 들어올 때의 수신 검사와 팔로워의 피드백·명령 시간·변화율·추종 오차
+검사는 계속 적용합니다. 조용한 리더와 전원이 끊긴 리더를 침묵만으로 구분할 수는
+없습니다. 자세한 동작은 [리더 입력 모드](LEADER_INPUT.md)를 참조하십시오.
 
 **종료:** `Ctrl+C`는 프로그램과 연결을 종료합니다. 이미 로봇이 수신한 목표의
 움직임이 남을 수 있으며, 모터 전원 해제나 자동 주차를 수행하지 않습니다.
@@ -118,6 +133,8 @@ piper-v3-record \
   --teleop.type=bi_piper_v3_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
+  --teleop.leader_input_mode=event_hold \
+  --teleop.connect_timeout_s=60 \
   --dataset.repo_id=local/piper_bimanual \
   --dataset.root=./local_data/piper_bimanual \
   --dataset.single_task="Place the object in the tray using both arms" \

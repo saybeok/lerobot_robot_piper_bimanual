@@ -1,0 +1,27 @@
+{
+  "plugin_version": "0.2.1",
+  "date": "2026-12-03",
+  "python": "3.12.16",
+  "lerobot": "0.7.0",
+  "piper_sdk": "0.7.0a1",
+  "python_can": "4.6.1",
+  "pytest": {
+    "tests": 184,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 23.731
+  },
+  "ruff": "passed",
+  "pip_check": "passed",
+  "leader_input_mode": "event_hold",
+  "workflow_report": "workflow-0.2.1.json",
+  "hardware_opened": false,
+  "hardware_observation": {
+    "source": "installation terminal output supplied by operator",
+    "port": "can_leader1",
+    "observed": "0x155/0x156/0x157/0x159 received during manual movement; no 0x155 received during a five-second stationary observation",
+    "new_plugin_physical_tracking_tested": false
+  },
+  "manufacturer_reference": "https://github.com/agilexrobotics/piper_sdk/issues/112#issuecomment-4515586181"
+}

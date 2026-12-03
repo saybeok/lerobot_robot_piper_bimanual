@@ -17,6 +17,8 @@ exec piper-v3-record \
   --teleop.backend=mock \
   --teleop.left_port=mock_leader1 \
   --teleop.right_port=mock_leader2 \
+  --teleop.leader_input_mode=event_hold \
+  --teleop.connect_timeout_s=60 \
   --dataset.repo_id=local/piper_v3_mock \
   --dataset.root="$1" \
   --dataset.single_task="Synthetic integration test; no robot" \

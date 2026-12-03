@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.1 - 2026-12-03
+
+Corrects the assumption that every PiPER master publishes periodic targets
+while stationary. Installation logs and the SDK collaborator's explanation in
+[issue #112](https://github.com/agilexrobotics/piper_sdk/issues/112#issuecomment-4515586181)
+show that master input can become silent between movements.
+
+- Add explicit `leader_input_mode=event_hold`: accept complete fresh per-arm
+  target events and retain the last requested target during silence. Preserve
+  original receive timestamps and report `quiet_or_offline` without claiming
+  a silent source is connected. The original `continuous` mode remains available
+  and is the configuration default.
+- Validate complete four-frame updates, bounded partial bursts, per-ID time
+  order and payload integrity. Independent leaders need not publish at the
+  same time. Follower freshness, tracking, mode/enable, command deadlines and
+  per-command target-rate guards are unchanged.
+- Open all read-only diagnostic receive paths before waiting, show progress,
+  report event input state, and close paths on interruption.
+- Record input semantics in the dataset sidecar and reject mode-changing
+  append sessions while preserving legacy 0.2.0 continuous datasets.
+- Add regression tests for silent leaders, independent updates, partial and
+  invalid bursts, transport faults, unchanged follower guards, real LeRobot
+  recording and actual SDK VirtualBus reception. Exercise event-hold data in
+  the complete RGB record/train/replay/rollout workflow.
+- Update installation commands with an explicit input mode and a bounded
+  60-second wait for both initial leader targets.
+
 ## 0.2.0 - 2026-11-29
 
 Adds a complete local demonstration-to-policy workflow for the single-arm and

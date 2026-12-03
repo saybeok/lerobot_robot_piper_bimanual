@@ -99,6 +99,7 @@ def run_workflow(output_dir: Path) -> dict:
         cameras,
         "--teleop.type=bi_piper_v3_leader",
         "--teleop.backend=mock",
+        "--teleop.leader_input_mode=event_hold",
         "--teleop.left_port=mock_leader1",
         "--teleop.right_port=mock_leader2",
         *data,
@@ -108,7 +109,12 @@ def run_workflow(output_dir: Path) -> dict:
         "--dataset.video=true",
         "--fps=10",
     ]
-    report = {"hardware_opened": False, "data_source": "synthetic", "checks": {}}
+    report = {
+        "hardware_opened": False,
+        "data_source": "synthetic",
+        "leader_input_mode": "event_hold",
+        "checks": {},
+    }
     checks = report["checks"]
     checks["record"] = _run("record", [*record, "--dataset.num_episodes=2"], root)
     checks["resume"] = _run("resume", [*record, "--dataset.num_episodes=1", "--resume=true"], root)
@@ -118,6 +124,11 @@ def run_workflow(output_dir: Path) -> dict:
     restored = LeRobotDataset(repo_id="local/piper_workflow", root=dataset, video_backend="pyav")
     _require(restored.num_episodes == 3, f"Expected 3 episodes, got {restored.num_episodes}")
     _require(len(restored) == 30, f"Expected 30 frames, got {len(restored)}")
+    contract = json.loads((dataset / "meta" / "piper_v3_contract.json").read_text(encoding="utf-8"))
+    _require(
+        contract.get("piper_v3_leader_input_semantics") == "event_target_hold",
+        "Recording must preserve event-target input semantics",
+    )
     sample = restored[0]
     _require(tuple(sample["action"].shape) == (14,), "Recorded action shape must be (14,)")
     _require(tuple(sample["observation.state"].shape) == (14,), "Recorded state shape must be (14,)")

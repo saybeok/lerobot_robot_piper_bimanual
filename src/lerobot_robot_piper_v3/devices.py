@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass, field, fields
-from typing import Any
+from typing import Any, Literal
 
 from lerobot.cameras import CameraConfig
 from lerobot.cameras.camera import Camera
@@ -62,11 +62,14 @@ class PiperOptions:
 
 @dataclass(kw_only=True)
 class PiperLeaderOptions(PiperOptions):
+    leader_input_mode: Literal["continuous", "event_hold"] = "continuous"
     gripper_scale: float | dict[str, float] = 1.0
     gripper_offset_mm: float | dict[str, float] = 0.0
 
     def validate_leader(self) -> None:
         self.validate_options()
+        if self.leader_input_mode not in {"continuous", "event_hold"}:
+            raise ValueError("leader_input_mode must be 'continuous' or 'event_hold'")
         for name in ("gripper_scale", "gripper_offset_mm"):
             value = getattr(self, name)
             if isinstance(value, dict):
@@ -228,7 +231,12 @@ class _LeaderDevice(_FactoryCalibration):
     def __init__(self, config: Any):
         super().__init__(config)
         self.config = config
-        self._group = LeaderGroup(
+        group_type = LeaderGroup
+        if config.leader_input_mode == "event_hold":
+            from .event_input import EventLeaderGroup
+
+            group_type = EventLeaderGroup
+        self._group = group_type(
             _backends(config, "leader"),
             limits=config.make_limits(),
             gripper_scale=config.gripper_scale,
@@ -242,6 +250,17 @@ class _LeaderDevice(_FactoryCalibration):
     @property
     def feedback_features(self) -> dict[str, type]:
         return {}
+
+    @property
+    def input_status(self) -> dict[str, Any]:
+        """Report input semantics separately from the seven/fourteen targets.
+
+        A quiet event input has unknown link liveness. Cached targets retain
+        their original receive times and do not become fresh measurements.
+        """
+        if self.config.leader_input_mode == "event_hold":
+            return self._group.input_status
+        return {"input_mode": "continuous", "idle_liveness": "periodic_frames"}
 
     @property
     def is_connected(self) -> bool:

@@ -9,7 +9,8 @@ configuration used for that run.
 | --- | --- |
 | Physical labels and four independent 1 Mbps buses | Port, USB adapter and arm mapping |
 | New environment and exact package versions | `python --version`, package versions |
-| Read-only 4-port check, including stationary leaders | All required frame ages and model/role consistency |
+| Read-only 4-port check, including stationary leaders | Initial leader events, chosen input mode, actual event ages/quiet state, follower frame ages and physical mapping |
+| One leader moving while the other is stationary | Independent target updates, retained last target, restart behavior and configured motion limits |
 | Gripper width and software calibration | Measured raw versus opening width, per-side scale/offset |
 | Existing hardware stopping and support procedure | Responsible operator, safe workspace |
 | Single-pair startup mismatch rejection | No target motion before acceptance |

@@ -60,7 +60,7 @@ folder containing `pyproject.toml`.
 ## Check the installation
 
 ```bash
-piper-v3-check --mock
+piper-v3-check --mock --leader-input-mode event_hold
 piper-v3-mock-demo --seconds 2 --fps 30
 piper-v3-workflow-smoke --output-dir ./test-output/workflow-check
 ```
@@ -80,7 +80,7 @@ Stop other control programs using the same interfaces, then inspect feedback:
 
 ```bash
 ip -br link show type can
-piper-v3-check
+piper-v3-check --leader-input-mode event_hold --timeout 30
 ```
 
 | Logical side | Leader | Follower |
@@ -94,6 +94,13 @@ A leader publishes `0x155`, `0x156`, `0x157`, `0x159`; a follower publishes
 ages. Port inspection does not rename CAN interfaces, change roles or calibrate
 zeros. Follow the [commissioning procedure](docs/HARDWARE_ACCEPTANCE.md) when
 installing on a robot system.
+
+Some PiPER masters stop sending targets while stationary. After the check says
+its receive paths are open, move each supported leader slightly, one at a time,
+to provide an initial input event. The check sends no follower motion. Its
+`quiet_or_offline` result means a previously received target is available but
+current source liveness is unknown; silence alone cannot identify disconnection.
+See [Leader input modes](docs/LEADER_INPUT.md).
 
 ## Teleoperate both pairs
 
@@ -110,12 +117,22 @@ lerobot-teleoperate \
     --teleop.type=bi_piper_v3_leader \
     --teleop.left_port=can_leader1 \
     --teleop.right_port=can_leader2 \
+    --teleop.leader_input_mode=event_hold \
+    --teleop.connect_timeout_s=60 \
     --fps=30
 ```
 
 `connect()` reads feedback. The first accepted `send_action()` checks both
 poses, selects the permitted control mode, enables motors and sends targets.
 CAN writes are sequential, without a shared hardware clock or atomic delivery.
+
+The explicit `event_hold` option accepts a complete fresh four-frame target
+from each leader, then retains that last requested target during silence. Both
+leaders must provide an initial event within the configured 60 seconds; they
+can do so at different times. Newly received bursts still undergo age, order,
+coherence and value checks. Follower feedback, command deadlines, tracking and
+target-rate checks remain active. The default `continuous` mode retains the
+original requirement for a periodic leader stream.
 
 A follower in stopped teaching mode can use `--robot.allow_mode_transition=true`
 to request the checked `STANDBY -> CAN_CTRL` transition. Active recording or

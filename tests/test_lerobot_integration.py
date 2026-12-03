@@ -4,6 +4,7 @@ These tests are skipped when LeRobot is not installed. A passing test with a
 mock CAN backend is not evidence of real hardware timing or stopping behavior.
 """
 
+import time
 from dataclasses import dataclass
 
 import pytest
@@ -19,6 +20,7 @@ from lerobot.utils.errors import DeviceNotConnectedError
 from lerobot.utils.import_utils import make_device_from_device_class
 
 from lerobot_robot_piper_v3 import devices
+from lerobot_robot_piper_v3.control import LeaderGroup
 from lerobot_robot_piper_v3.devices import (
     BiPiperV3Follower,
     BiPiperV3FollowerConfig,
@@ -97,6 +99,75 @@ def test_cli_polymorphic_types_ports_and_opt_in_parse_without_hardware():
     assert cfg.robot.allow_motion is True
     assert cfg.robot.left_port == "can_follower1"
     assert cfg.teleop.right_port == "can_leader2"
+
+
+def test_event_input_cli_selects_controller_and_preserves_action_features():
+    from lerobot_robot_piper_v3.event_input import EventLeaderGroup
+
+    cfg = draccus.parse(
+        SessionConfig,
+        args=[
+            "--robot.type=bi_piper_v3_follower",
+            "--robot.left_port=mock_f1",
+            "--robot.right_port=mock_f2",
+            "--robot.backend=mock",
+            "--teleop.type=bi_piper_v3_leader",
+            "--teleop.left_port=mock_l1",
+            "--teleop.right_port=mock_l2",
+            "--teleop.backend=mock",
+            "--teleop.leader_input_mode=event_hold",
+            "--teleop.connect_timeout_s=60",
+        ],
+    )
+    leader = make_device_from_device_class(cfg.teleop)
+    assert isinstance(leader._group, EventLeaderGroup)
+    assert leader._group.limits.connect_timeout_s == 60
+    assert list(leader.action_features) == [
+        f"{side}.{axis}.pos" for side in ("left", "right") for axis in AXES
+    ]
+    assert not leader.is_connected
+    assert all(not backend.calls for backend in leader._group.backends.values())
+
+
+def test_continuous_input_remains_default_and_unknown_modes_are_rejected():
+    config = PiperV3LeaderConfig(port="mock_l", backend="mock")
+    leader = PiperV3Leader(config)
+    assert config.leader_input_mode == "continuous"
+    assert type(leader._group) is LeaderGroup
+    assert leader.input_status == {"input_mode": "continuous", "idle_liveness": "periodic_frames"}
+    with pytest.raises(ValueError, match="leader_input_mode"):
+        PiperV3LeaderConfig(port="mock_l", backend="mock", leader_input_mode="ignore_freshness")
+
+
+def test_event_input_quiet_target_keeps_receive_times_and_fourteen_channels(captured_backends, tmp_path):
+    leader = BiPiperV3Leader(
+        BiPiperV3LeaderConfig(
+            backend="mock",
+            left_port="mock_l1",
+            right_port="mock_l2",
+            calibration_dir=tmp_path,
+            leader_input_mode="event_hold",
+        )
+    )
+    leader.connect()
+    try:
+        first = leader.get_action()
+        for backend in captured_backends.values():
+            backend.refresh_frames = False
+        timestamps = {port: backend.sample.frame_times for port, backend in captured_backends.items()}
+        time.sleep(leader.config.max_sample_age_s + 0.05)
+        assert leader.get_action() == first
+        assert len(first) == 14
+        assert {port: backend.sample.frame_times for port, backend in captured_backends.items()} == timestamps
+        status = leader.input_status
+        for side in ("left", "right"):
+            assert status[side]["state"] == "quiet_or_offline"
+            assert status[side]["snapshot_sequence"] > 0
+            assert status[side]["last_snapshot_age_s"] > leader.config.max_sample_age_s
+            assert all(age > leader.config.max_sample_age_s for age in status[side]["frame_ages_s"].values())
+        assert not any(backend.commands for backend in captured_backends.values())
+    finally:
+        leader.disconnect()
 
 
 def test_mock_bimanual_action_and_state_contract(captured_backends, tmp_path):

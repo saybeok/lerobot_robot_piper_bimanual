@@ -21,6 +21,8 @@ piper-v3-record \
   --teleop.type=bi_piper_v3_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
+  --teleop.leader_input_mode=event_hold \
+  --teleop.connect_timeout_s=60 \
   --dataset.repo_id=local/piper_bimanual \
   --dataset.root=./local_data/piper_bimanual \
   --dataset.single_task="Place the object in the tray using both arms" \
@@ -36,6 +38,13 @@ episode saving and reset intervals. The first target after resume must satisfy
 startup alignment again. A fault ends the session instead of silently rearming.
 Camera read failures, outdated frames, feature changes and inconsistent units
 are reported as errors.
+
+The explicit `event_hold` leader mode supports masters which are silent while
+stationary. Initial complete input is required from each leader within 60
+seconds; move them one at a time during that wait. Quiet input then retains
+the last requested target, without inventing fresh source timestamps. Follower
+feedback and motion limits remain active. Source silence alone cannot identify
+power loss or disconnection. See [Leader input modes](LEADER_INPUT.md).
 
 On real hardware, press Enter at each episode prompt after aligning the leaders
 and preparing the scene. The default confirmation timeout is 120 seconds;

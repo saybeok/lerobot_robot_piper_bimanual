@@ -49,6 +49,13 @@ The controller reads each side in sequence. `max_joint_skew_s` bounds local
 receive-time spread, not simultaneous hardware measurements. A common
 LeRobot frame index is not a common sensor exposure clock.
 
+In the explicit `event_hold` leader mode, each side independently commits one
+complete 155/156/157/159 target and retains it during silence. The returned
+action is a requested target, not a newly measured leader pose. The side's
+original receive timestamps, snapshot sequence and `quiet_or_offline` state
+are available through `teleoperator.input_status`. New bursts are validated
+before replacing the cache. See [LEADER_INPUT.md](LEADER_INPUT.md).
+
 ## Action recording fidelity
 
 `piper-v3-record` stores the targets returned by `Robot.send_action()` alongside
@@ -100,6 +107,13 @@ The recorder also records data source, dataset identifier and timestamp
 semantics. A separate session marker records whether the writer finalized;
 an interrupted save requiring inspection cannot be silently resumed. A local
 lock prevents two cooperating recorders from writing the same dataset.
+
+The sidecar records `piper_v3_leader_input_semantics` (`continuous_samples` or
+`event_target_hold`) and `piper_v3_leader_idle_liveness` (`periodic_frames` or
+`unknown`). Repeated held actions are the targets actually sent to the
+followers; `observation.state` remains follower feedback. Resume rejects a
+change of leader input mode. Older 0.2.0 sidecars without both fields retain
+their original continuous semantics and are not silently rewritten.
 
 The execution tools verify ordered names, feature shapes, units and FPS before
 connecting to CAN. A policy prepared with `piper-v3-prepare-policy` includes

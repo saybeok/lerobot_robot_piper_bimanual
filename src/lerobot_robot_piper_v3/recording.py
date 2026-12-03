@@ -149,6 +149,7 @@ def _feature_signature(features: dict[str, dict]) -> dict[str, dict]:
 
 
 def _dataset_contract(config: RecordConfig) -> dict[str, Any]:
+    event_input = config.teleop.leader_input_mode == "event_hold"
     return {
         "piper_v3_units": dict(DATASET_UNITS),
         "piper_v3_schema_version": DATASET_SCHEMA_VERSION,
@@ -156,7 +157,25 @@ def _dataset_contract(config: RecordConfig) -> dict[str, Any]:
         "piper_v3_data_source": _data_source(config),
         "piper_v3_repo_id": config.dataset.repo_id,
         "piper_v3_timestamp_semantics": "nominal_frame_index_divided_by_fps",
+        "piper_v3_leader_input_semantics": "event_target_hold" if event_input else "continuous_samples",
+        "piper_v3_leader_idle_liveness": "unknown" if event_input else "periodic_frames",
     }
+
+
+def _normalized_input_contract(contract: dict[str, Any]) -> dict[str, Any]:
+    """Interpret untouched 0.2.0 contracts as their original periodic input.
+
+    Normalize only in memory: resuming a legacy dataset must not rewrite its
+    provenance. A partially present or changed input contract still fails the
+    exact compatibility check.
+    """
+    result = dict(contract)
+    if "piper_v3_leader_input_semantics" not in result and "piper_v3_leader_idle_liveness" not in result:
+        result.update(
+            piper_v3_leader_input_semantics="continuous_samples",
+            piper_v3_leader_idle_liveness="periodic_frames",
+        )
+    return result
 
 
 def _validate_resume(config: RecordConfig, robot: Any, features: dict) -> None:
@@ -178,8 +197,10 @@ def _validate_resume(config: RecordConfig, robot: Any, features: dict) -> None:
     if not contract_path.is_file():
         raise ValueError(f"Cannot resume: dataset is missing its physical-unit contract ({CONTRACT_FILE})")
     contract = json.loads(contract_path.read_text(encoding="utf-8"))
-    if contract != _dataset_contract(config):
-        raise ValueError("Cannot resume: physical units, action semantics or data source do not match")
+    if _normalized_input_contract(contract) != _dataset_contract(config):
+        raise ValueError(
+            "Cannot resume: physical units, action semantics, leader input semantics or data source do not match"
+        )
     session_path = config.dataset.root / _SESSION_FILE
     if session_path.is_file():
         session = json.loads(session_path.read_text(encoding="utf-8"))
