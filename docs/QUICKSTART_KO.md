@@ -42,7 +42,9 @@ lerobot-teleoperate --config_path configs/teleop.json --robot.allow_motion=true
 lerobot-find-cameras opencv
 ```
 
-`configs/record.json`의 `robot.cameras.front.index_or_path`를 실제 카메라에 맞춥니다.
+검색 결과의 `Id`와 `outputs/captured_images`에 저장된 이미지를 확인합니다.
+`Camera #0` 같은 목록 번호와 실제 장치 `Id`를 구분하십시오.
+`configs/record.json`의 `robot.cameras.front.index_or_path`에 사용할 카메라의 `Id`를 입력합니다.
 기본값은 0번 카메라, RGB 640 × 480, 30 FPS입니다. 여러 카메라는 같은 `cameras` 객체에
 `left_wrist`, `right_wrist`처럼 고유 이름으로 추가합니다.
 [카메라 옵션 예제](ADVANCED_USAGE_KO.md#카메라-추가)를 참고하십시오.
@@ -115,7 +117,8 @@ lerobot-train --config_path configs/train_act.json
 
 기본값은 CPU입니다. CUDA 환경이 준비되었다면 `--policy.device=cuda`를 추가합니다.
 출력은 `outputs/train/demo01_act`이며, 학습은 로봇을 움직이지 않습니다.
-새 학습은 빈 출력 폴더를 사용하고, 데이터셋을 바꾸면 학습 설정의 `dataset.repo_id/root`도 함께 바꿉니다.
+새 학습에는 아직 존재하지 않는 출력 경로를 지정합니다. 이미 만들어진 폴더는 비어 있어도 사용할 수 없습니다.
+데이터셋을 바꾸면 학습 설정의 `dataset.repo_id/root`도 함께 바꿉니다.
 
 ## 문제 해결
 

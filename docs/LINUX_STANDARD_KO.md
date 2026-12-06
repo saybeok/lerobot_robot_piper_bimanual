@@ -50,7 +50,9 @@ sudo python3 scripts/setup_can.py
 | 왼쪽 팔로워 / 팔로워 1 | `can_follower1` |
 | 오른쪽 팔로워 / 팔로워 2 | `can_follower2` |
 
-도구가 이름 고정과 1 Mbps 자동 활성화를 설정합니다. 안내에 따라 PC를 재부팅합니다.
+배정 내용을 확인한 뒤 `Install this mapping? Type yes:`에 `yes`를 입력합니다.
+도구가 이름 고정과 1 Mbps 자동 활성화 설정을 저장하면 PC를 재부팅합니다.
+도구는 현재 인터페이스를 즉시 바꾸거나 PC를 자동으로 재부팅하지 않습니다.
 이 설정은 CAN 인터페이스에 적용하며 로봇의 Master/Slave 역할이나 영점을 변경하지 않습니다.
 
 USB 포트·허브 위치를 바꾸면 다시 식별합니다. 규칙 충돌은 [CAN 상세 설정](CAN_SETUP_KO.md)을 확인합니다.
@@ -63,11 +65,13 @@ USB 포트·허브 위치를 바꾸면 다시 식별합니다. 규칙 충돌은 
 cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
 ip -br link show type can
+ip -details link show type can
 lerobot-find-cameras opencv
 ```
 
-네 포트가 `UP`인지 확인합니다. `UP`은 인터페이스 활성 상태이며 로봇 피드백 수신 여부는
-텔레옵 시작 시 별도로 확인됩니다. 카메라는 실제 RGB 장치 번호 또는 경로를 선택합니다.
+네 포트가 모두 `UP`이고 각 채널에 `bitrate 1000000`이 표시되는지 확인합니다.
+`UP`은 인터페이스 활성 상태이며 로봇 피드백 수신 여부는 텔레옵 시작 시 별도로 확인됩니다.
+카메라는 검색 결과의 `Id`와 `outputs/captured_images`의 이미지를 대조해 선택합니다.
 
 | 파일 | 확인할 항목 |
 | --- | --- |
