@@ -43,20 +43,14 @@ cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
 ```
 
-## 2. 장치 확인
-
-카메라 검색은 영상 수집을 준비할 때 진행합니다. 카메라 없이 텔레옵을 사용하려면
-CAN 연결을 확인한 뒤 3번의 텔레오퍼레이션 명령을 실행합니다.
+## 2. CAN 연결 확인
 
 ```bash
 ip -br link show type can
 ip -details link show type can
-lerobot-find-cameras opencv
 ```
 
 네 CAN이 `UP`이고 `bitrate 1000000`인지 확인합니다.
-카메라는 검색 결과의 `Id`와 `outputs/captured_images/`의 이미지를 확인합니다.
-아래 수집 명령의 `index_or_path`를 해당 `Id`로 바꿉니다. 예제는 카메라 0번, 640 × 480, 30 FPS입니다.
 
 ## 3. 양팔 텔레오퍼레이션
 
@@ -81,10 +75,20 @@ lerobot-teleoperate \
 
 양팔을 한 프로세스에서 실행합니다. 첫 입력을 기다리면 지지한 리더를 각각 조금 움직입니다.
 왼쪽과 오른쪽 팔, 그리퍼가 해당 리더를 따르는지 확인합니다.
+동작 확인이 끝나면 `Ctrl+C`로 텔레옵 프로그램을 종료합니다.
 
 ## 4. 카메라와 양팔 데이터 수집
 
+영상 수집에 사용할 카메라를 검색합니다.
+
+```bash
+lerobot-find-cameras opencv
+```
+
+검색 결과의 `Id`와 `outputs/captured_images/`의 이미지를 확인합니다.
+아래 수집 명령의 `index_or_path`를 해당 `Id`로 바꿉니다. 예제는 카메라 0번, 640 × 480, 30 FPS입니다.
 `--robot.cameras`에 카메라 설정을, `--dataset.*`에 저장 위치와 작업 조건을 입력합니다.
+텔레옵 프로그램이 종료되어 있는지 확인하고 작업물과 시작 자세를 준비한 뒤 실행합니다.
 
 ```bash
 lerobot-record \

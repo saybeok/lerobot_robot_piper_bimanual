@@ -62,7 +62,6 @@ USB 포트·허브 위치를 바꾸면 다시 식별합니다. 규칙 충돌은 
 ## 3. 장치와 CLI 확인
 
 재부팅 후 실행합니다.
-카메라 검색은 영상 수집을 준비할 때 진행하며, 카메라 없이 텔레오퍼레이션을 사용할 수 있습니다.
 
 ```bash
 cd ~/lerobot_robot_piper_bimanual
@@ -70,13 +69,11 @@ source .piper/activate.sh
 ip -br link show type can
 ip -details link show type can
 lerobot-teleoperate --help
-lerobot-find-cameras opencv
 ```
 
 네 포트가 모두 `UP`이고 각 채널에 `bitrate 1000000`이 표시되는지 확인합니다.
 `UP`은 인터페이스 활성 상태이며 로봇 피드백 수신 여부는 텔레옵 시작 시 별도로 확인됩니다.
 도움말의 로봇 타입에 `bi_piper_v3_follower`, 리더 타입에 `bi_piper_v3_leader`가 표시되어야 합니다.
-카메라는 검색 결과의 `Id`와 `outputs/captured_images/`의 이미지를 대조해 선택합니다.
 
 | 실행할 명령의 옵션 | 입력할 값 |
 | --- | --- |
@@ -84,10 +81,9 @@ lerobot-find-cameras opencv
 | `--robot.left_port` / `--robot.right_port` | `can_follower1` / `can_follower2` |
 | `--teleop.type` | `bi_piper_v3_leader` |
 | `--teleop.left_port` / `--teleop.right_port` | `can_leader1` / `can_leader2` |
-| `--robot.cameras`의 `index_or_path` | 카메라 검색 결과의 실제 `Id` |
-| `--dataset.repo_id` / `--dataset.root` | 작업 이름 / 로컬 저장 폴더 |
 
-포트와 카메라는 [운용 절차](QUICKSTART_KO.md)의 명령어에서 바꿉니다.
+설치 확인이 끝나면 [양팔 텔레오퍼레이션](QUICKSTART_KO.md#2-양팔-텔레오퍼레이션)으로 동작을 확인합니다.
+영상 수집용 카메라 설정과 데이터 수집은 그다음에 진행합니다.
 예제 데이터는 `local_data/demo01`, 학습 결과는 `outputs/train/demo01_act`에 저장합니다.
 상대 경로는 **명령을 실행하는 저장소 폴더 기준**입니다.
 

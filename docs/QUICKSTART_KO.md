@@ -49,9 +49,9 @@ lerobot-teleoperate \
 위 명령에 `--robot.allow_mode_transition=true`를 추가합니다. 허용된 상태에서 STANDBY → CAN_CTRL 전환을
 확인하며, 진행 중인 교시 기록을 강제로 해제하지 않습니다.
 
-## 3. 카메라 확인
+## 3. 영상 수집용 카메라 설정
 
-영상 수집을 준비할 때 진행합니다. 2번의 텔레오퍼레이션 명령은 카메라 없이 사용할 수 있습니다.
+영상 수집에 사용할 카메라를 검색하고 실제 장치 `Id`와 지원 해상도를 확인합니다.
 
 ```bash
 lerobot-find-cameras opencv
@@ -65,6 +65,8 @@ lerobot-find-cameras opencv
 [카메라 추가 예제](ADVANCED_USAGE_KO.md#카메라-추가)를 참고하십시오.
 
 ## 4. 양팔과 영상 수집
+
+텔레옵 프로그램을 종료하고 작업물과 시작 자세를 준비한 뒤 실행합니다.
 
 ```bash
 lerobot-record \
