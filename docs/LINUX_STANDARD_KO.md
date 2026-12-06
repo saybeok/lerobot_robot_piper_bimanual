@@ -68,12 +68,18 @@ cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
 ip -br link show type can
 ip -details link show type can
-lerobot-teleoperate --help
+lerobot-teleoperate --robot.type=bi_piper_v3_follower --teleop.type=bi_piper_v3_leader --help
 ```
 
 네 포트가 모두 `UP`이고 각 채널에 `bitrate 1000000`이 표시되는지 확인합니다.
 `UP`은 인터페이스 활성 상태이며 로봇 피드백 수신 여부는 텔레옵 시작 시 별도로 확인됩니다.
-도움말의 로봇 타입에 `bi_piper_v3_follower`, 리더 타입에 `bi_piper_v3_leader`가 표시되어야 합니다.
+도움말에 지정한 장치 타입과 `--robot.left_port`, `--teleop.left_port` 등의 옵션이 표시되어야 합니다.
+장치 타입을 지정하지 않은 `--help`에는 타입별 세부 옵션이 모두 표시되지 않습니다.
+
+`lerobot-*` 명령은 LeRobot에서 제공하고, `bi_piper_v3_*` 장치와
+`allow_motion`, `leader_input_mode` 같은 옵션은 이 플러그인에서 등록합니다.
+기존 WeGo의 `piper_leader`·`piper_follower`와는 다른 장치 타입이므로,
+이 문서에서는 `piper_v3_plugin` 환경을 사용합니다. [명령별 도움말](CLI_REFERENCE_KO.md#명령별-도움말)을 참고하십시오.
 
 | 실행할 명령의 옵션 | 입력할 값 |
 | --- | --- |

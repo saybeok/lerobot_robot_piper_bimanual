@@ -4,6 +4,7 @@
 `lerobot-teleoperate`, `lerobot-record`, `lerobot-train`, `lerobot-replay`,
 `lerobot-rollout`에 장치 타입과 포트·카메라·데이터셋·정책 옵션을 직접 전달합니다.
 이 플러그인은 로봇·리더 장치 타입을 등록합니다.
+[명령별 도움말과 옵션](CLI_REFERENCE_KO.md)에서 LeRobot 공통 옵션과 PiPER 전용 설정을 확인할 수 있습니다.
 
 | 구성 | 로봇 타입 | 리더 타입 |
 | --- | --- | --- |
@@ -19,12 +20,10 @@
 ```bash
 lerobot-teleoperate \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -46,14 +45,12 @@ lerobot-teleoperate \
 ```bash
 lerobot-record \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.command_timeout_action=pause \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -61,20 +58,19 @@ lerobot-record \
   --dataset.repo_id=local/demo01 \
   --dataset.root=local_data/demo01 \
   --dataset.single_task="양손으로 물체 옮기기" \
-  --dataset.fps=30 \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
   --dataset.push_to_hub=false \
-  --dataset.no_stamp=true \
-  --dataset.streaming_encoding=true \
-  --dataset.encoder_threads=2 \
-  --play_sounds=false
+  --dataset.no_stamp=true
 ```
 
 재정리 구간에도 **텔레옵은 계속되며 프레임만 저장하지 않습니다.** `n`은 다음 단계,
 `r`은 현재 에피소드 재수집, `q`는 저장 마무리와 종료입니다.
 새 작업은 `--dataset.repo_id`와 `--dataset.root`를 함께 바꿉니다.
+수집 주기는 기본 30 FPS이며 음성 안내는 켜져 있습니다.
+종료 후 영상 인코딩과 저장이 끝나 터미널 프롬프트가 돌아올 때까지 기다립니다.
+인코딩 방식·스레드 수·음성은 [선택 옵션](CLI_REFERENCE_KO.md#선택-옵션)에서 조정합니다.
 
 ### 같은 데이터셋에 에피소드 추가
 
@@ -84,14 +80,12 @@ lerobot-record \
 ```bash
 lerobot-record \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.command_timeout_action=pause \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -99,15 +93,11 @@ lerobot-record \
   --dataset.repo_id=local/demo01 \
   --dataset.root=local_data/demo01 \
   --dataset.single_task="양손으로 물체 옮기기" \
-  --dataset.fps=30 \
   --dataset.num_episodes=5 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
   --dataset.push_to_hub=false \
   --dataset.no_stamp=true \
-  --dataset.streaming_encoding=true \
-  --dataset.encoder_threads=2 \
-  --play_sounds=false \
   --resume=true
 ```
 
@@ -142,12 +132,7 @@ lerobot-train \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act \
-  --batch_size=8 \
-  --num_workers=4 \
-  --steps=100000 \
-  --env_eval_freq=0 \
-  --trackio.enable=false
+  --output_dir=outputs/train/demo01_act
 ```
 
 CUDA가 준비된 학습 PC에서는 `--policy.device=cpu`를 `--policy.device=cuda`로 바꿉니다.
@@ -162,19 +147,17 @@ CUDA가 준비된 학습 PC에서는 `--policy.device=cpu`를 `--policy.device=c
 ```bash
 lerobot-replay \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --dataset.repo_id=local/demo01 \
   --dataset.root=local_data/demo01 \
-  --dataset.episode=0 \
-  --dataset.fps=30 \
-  --play_sounds=false
+  --dataset.episode=0
 ```
 
 위 명령은 `local_data/demo01`의 0번 에피소드를 재생합니다. 다른 에피소드는
 `--dataset.episode=1`처럼 바꿉니다. 재생은 실제 팔로워를 움직이며 리더는 사용하지 않습니다.
+재생 속도는 저장된 데이터셋의 FPS를 따릅니다.
 데이터의 관절 단위(도), 그리퍼 단위(mm), 좌우 채널과 장비 구성이 일치해야 합니다.
 
 ## 학습한 정책 실행
@@ -185,23 +168,19 @@ lerobot-replay \
 ```bash
 lerobot-rollout \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
   --policy.path=outputs/train/demo01_act/checkpoints/last/pretrained_model \
-  --strategy.type=base \
-  --inference.type=sync \
   --device=cpu \
-  --fps=30 \
   --duration=10 \
   --task="양손으로 물체 옮기기" \
-  --return_to_initial_position=false \
-  --play_sounds=false
+  --return_to_initial_position=false
 ```
 
 위 명령은 ACT 마지막 체크포인트를 CPU에서 10초 실행합니다.
+기본 실행 전략은 `base`, 추론 방식은 `sync`, 주기는 30 FPS입니다.
 GPU 정책 실행은 `--device=cuda`, 실행 시간 변경은 `--duration` 값을 사용합니다.
 학습 명령의 GPU 옵션 `--policy.device`와 정책 실행 명령의 `--device`를 구분하십시오.
 

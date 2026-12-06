@@ -1,19 +1,16 @@
 {
   "robot": {
     "type": "bi_piper_v3_follower",
-    "id": "piper_bimanual",
     "left_port": "can_follower1",
     "right_port": "can_follower2",
     "allow_motion": false
   },
   "teleop": {
     "type": "bi_piper_v3_leader",
-    "id": "piper_bimanual_leader",
     "left_port": "can_leader1",
     "right_port": "can_leader2",
     "leader_input_mode": "event_hold",
     "connect_timeout_s": 60
   },
-  "fps": 30,
-  "display_data": false
+  "fps": 30
 }

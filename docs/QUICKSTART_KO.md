@@ -26,12 +26,10 @@ ip -br link show type can
 ```bash
 lerobot-teleoperate \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -71,14 +69,12 @@ lerobot-find-cameras opencv
 ```bash
 lerobot-record \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.command_timeout_action=pause \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -86,29 +82,27 @@ lerobot-record \
   --dataset.repo_id=local/demo01 \
   --dataset.root=local_data/demo01 \
   --dataset.single_task="양손으로 물체 옮기기" \
-  --dataset.fps=30 \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
   --dataset.push_to_hub=false \
-  --dataset.no_stamp=true \
-  --dataset.streaming_encoding=true \
-  --dataset.encoder_threads=2 \
-  --play_sounds=false
+  --dataset.no_stamp=true
 ```
 
-| 명령의 옵션 | 설정값 |
+| 수집 항목 | 설정값 |
 | --- | --- |
 | `--dataset.repo_id` | `local/demo01` |
 | `--dataset.root` | `local_data/demo01` |
 | `--dataset.single_task` | `양손으로 물체 옮기기` |
-| `--dataset.fps` | 30 |
+| 수집 주기 | 기본 30 FPS |
 | `--dataset.num_episodes` | 10 |
 | `--dataset.episode_time_s` | 20초 |
 | `--dataset.reset_time_s` | 10초 |
 | `--dataset.push_to_hub` | `false` — 로컬 저장 |
 
 장치 연결 후 바로 수집합니다. Enter를 기다리지 않습니다.
+음성 안내는 기본으로 켜집니다. 소리를 끄거나 인코딩 방식을 조정하려면
+[선택 옵션](CLI_REFERENCE_KO.md#선택-옵션)을 참고하십시오.
 **재정리 시간에도 리더 입력에 따라 팔로워가 움직입니다.** 그 시간에는 프레임을 저장하지 않습니다.
 
 | 키 | 기능 |
@@ -119,6 +113,7 @@ lerobot-record \
 
 정상 종료는 `q`를 사용합니다. `Ctrl+C`로 중단하면 이미 저장한 에피소드는 남지만
 진행 중 에피소드 저장은 보장하지 않습니다. 수집·재수집·이어서 수집은 기본 LeRobot 동작을 따릅니다.
+종료 후 영상 인코딩과 저장을 마쳐 터미널 프롬프트가 돌아올 때까지 기다립니다.
 
 파일 저장처럼 제어 호출이 끊기는 동안에는 새 목표 전송을 멈추고 피드백 감시를 유지합니다.
 다시 입력이 들어오면 현재 팔로워 자세와의 시작 오차를 검사합니다. 저장 중 리더만 크게 옮기면
@@ -144,14 +139,12 @@ lerobot-record \
 ```bash
 lerobot-record \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.command_timeout_action=pause \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -159,15 +152,11 @@ lerobot-record \
   --dataset.repo_id=local/demo01 \
   --dataset.root=local_data/demo01 \
   --dataset.single_task="양손으로 물체 옮기기" \
-  --dataset.fps=30 \
   --dataset.num_episodes=5 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
   --dataset.push_to_hub=false \
   --dataset.no_stamp=true \
-  --dataset.streaming_encoding=true \
-  --dataset.encoder_threads=2 \
-  --play_sounds=false \
   --resume=true
 ```
 
@@ -188,15 +177,11 @@ lerobot-train \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act \
-  --batch_size=8 \
-  --num_workers=4 \
-  --steps=100000 \
-  --env_eval_freq=0 \
-  --trackio.enable=false
+  --output_dir=outputs/train/demo01_act
 ```
 
 CUDA 환경이 준비되었다면 위 명령의 `--policy.device=cpu`를 `--policy.device=cuda`로 바꿉니다.
+기본 학습은 100,000단계이며 배치 크기는 8입니다.
 출력은 `outputs/train/demo01_act`이며, 학습은 로봇을 움직이지 않습니다.
 새 학습에는 아직 존재하지 않는 `--output_dir` 경로를 지정합니다. 이미 만들어진 폴더는 비어 있어도 사용할 수 없습니다.
 데이터셋을 바꾸면 `--dataset.repo_id`와 `--dataset.root`도 수집할 때의 값에 맞춥니다.
@@ -221,12 +206,10 @@ CUDA 환경이 준비되었다면 위 명령의 `--policy.device=cpu`를 `--poli
 ```bash
 lerobot-teleoperate \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -235,4 +218,4 @@ lerobot-teleoperate \
   --robot.allow_mode_transition=true
 ```
 
-[옵션과 추가 기능](ADVANCED_USAGE_KO.md) · [데이터 규격](DATA_AND_API.md) · [공식 참고자료](REFERENCES_KO.md)
+[CLI 옵션](CLI_REFERENCE_KO.md) · [옵션과 추가 기능](ADVANCED_USAGE_KO.md) · [데이터 규격](DATA_AND_API.md) · [공식 참고자료](REFERENCES_KO.md)

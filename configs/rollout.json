@@ -1,7 +1,6 @@
 {
   "robot": {
     "type": "bi_piper_v3_follower",
-    "id": "piper_bimanual",
     "left_port": "can_follower1",
     "right_port": "can_follower2",
     "allow_motion": false,
@@ -18,17 +17,8 @@
   "policy": {
     "path": "outputs/train/demo01_act/checkpoints/last/pretrained_model"
   },
-  "strategy": {
-    "type": "base"
-  },
-  "inference": {
-    "type": "sync"
-  },
   "device": "cpu",
-  "fps": 30,
   "duration": 10,
   "task": "양손으로 물체 옮기기",
-  "return_to_initial_position": false,
-  "play_sounds": false,
-  "display_data": false
+  "return_to_initial_position": false
 }

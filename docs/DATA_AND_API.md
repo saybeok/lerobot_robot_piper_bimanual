@@ -15,6 +15,13 @@ Config and device live together in `devices.py` and are exported from
 `__init__.py`, following LeRobot's auto-discovery rules. Type names are
 distinct from existing `piper_leader`/`piper_follower` registrations.
 
+The `lerobot-*` console commands and their common options belong to LeRobot.
+The `piper_v3_*` / `bi_piper_v3_*` types and device-specific options are supplied
+by this package in the same Python environment. Pass the device types before
+`--help` to show their fields. See [CLI options](CLI_REFERENCE_KO.md).
+`robot.id` and `teleop.id` are optional in this plugin; the quick start does not
+need user calibration IDs because it uses the manufacturer's calibration.
+
 ## Exact bimanual order
 
 1. `left.joint_1.pos`

@@ -6,7 +6,7 @@ PiPER 리더 2대와 팔로워 2대를 하나의 LeRobot 장치로 사용합니�
 AgileX 공식 PiPER SDK V3를 사용하는 플러그인이며, 설치 후 `lerobot-teleoperate`,
 `lerobot-record`, `lerobot-train`에 장치와 작업 옵션을 직접 지정합니다.
 
-[설치](docs/LINUX_STANDARD_KO.md) · [운용 절차](docs/QUICKSTART_KO.md) · [공식 참고자료](docs/REFERENCES_KO.md)
+[설치](docs/LINUX_STANDARD_KO.md) · [운용 절차](docs/QUICKSTART_KO.md) · [CLI 옵션](docs/CLI_REFERENCE_KO.md) · [공식 참고자료](docs/REFERENCES_KO.md)
 
 **기준 환경:** Ubuntu 22.04 LTS · Python 3.12 · LeRobot 0.7.0 · PiPER SDK 0.7.0a1 · CAN 1 Mbps × 4
 
@@ -60,12 +60,10 @@ ip -details link show type can
 ```bash
 lerobot-teleoperate \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -93,14 +91,12 @@ lerobot-find-cameras opencv
 ```bash
 lerobot-record \
   --robot.type=bi_piper_v3_follower \
-  --robot.id=piper_bimanual \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.command_timeout_action=pause \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
   --teleop.type=bi_piper_v3_leader \
-  --teleop.id=piper_bimanual_leader \
   --teleop.left_port=can_leader1 \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
@@ -108,19 +104,16 @@ lerobot-record \
   --dataset.repo_id=local/demo01 \
   --dataset.root=local_data/demo01 \
   --dataset.single_task="양손으로 물체 옮기기" \
-  --dataset.fps=30 \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
   --dataset.push_to_hub=false \
-  --dataset.no_stamp=true \
-  --dataset.streaming_encoding=true \
-  --dataset.encoder_threads=2 \
-  --play_sounds=false
+  --dataset.no_stamp=true
 ```
 
 양팔 상태와 목표값 각각 14개, `front` 카메라 영상을 `local_data/demo01`에 함께 저장합니다.
-자동 업로드는 사용하지 않습니다. 장치 연결이 끝나면 바로 수집을 시작합니다.
+수집 주기는 기본 30 FPS입니다. 자동 업로드는 사용하지 않으며, 장치 연결이 끝나면 바로 수집을 시작합니다.
+음성 안내는 기본으로 켜집니다. 종료 시 영상 인코딩과 저장이 끝나 터미널 프롬프트가 돌아올 때까지 기다립니다.
 
 **재정리 시간에도 텔레옵은 계속됩니다.** `n`은 현재 수집 또는 재정리 단계를 끝내고,
 `r`은 현재 에피소드를 다시 수집하며, `q`는 수집을 마치고 저장합니다.
@@ -138,18 +131,13 @@ lerobot-train \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act \
-  --batch_size=8 \
-  --num_workers=4 \
-  --steps=100000 \
-  --env_eval_freq=0 \
-  --trackio.enable=false
+  --output_dir=outputs/train/demo01_act
 ```
 
 [CUDA 환경이 준비된 GPU PC](docs/LINUX_STANDARD_KO.md#gpu-학습)에서는 위 명령의
 `--policy.device=cpu`를 `--policy.device=cuda`로 바꿉니다.
 새 학습의 `--output_dir`에는 아직 존재하지 않는 폴더를 지정합니다.
-학습 명령은 로봇을 움직이지 않습니다.
+기본 학습은 100,000단계입니다. 학습 명령은 로봇을 움직이지 않습니다.
 
 `--robot.allow_motion=true`는 실제 동작을 허용합니다. `Ctrl+C`는 프로그램을 종료하며,
 이미 전달된 목표 취소·토크 해제·자동 복귀를 수행하지 않습니다.
@@ -158,6 +146,7 @@ lerobot-train \
 
 - [운용 절차](docs/QUICKSTART_KO.md): 시작 자세, 수집 키, 추가 수집, 데이터 확인
 - [옵션과 추가 기능](docs/ADVANCED_USAGE_KO.md): 카메라 추가, 에피소드 재생, 학습한 정책 실행, 선택적 설정 파일 사용
+- [CLI 옵션](docs/CLI_REFERENCE_KO.md): 명령별 도움말, PiPER 전용 옵션, 성능·음성 설정
 - [CAN 상세 설정](docs/CAN_SETUP_KO.md) · [수동 설치](docs/MANUAL_INSTALL_KO.md)
 - [데이터·장치 API](docs/DATA_AND_API.md) · [개발·검증](CONTRIBUTING.md) · [설치 기록](docs/INSTALLATION_RECORD_KO.md)
 

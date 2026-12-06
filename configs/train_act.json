@@ -9,12 +9,5 @@
     "device": "cpu",
     "push_to_hub": false
   },
-  "output_dir": "outputs/train/demo01_act",
-  "batch_size": 8,
-  "num_workers": 4,
-  "steps": 100000,
-  "env_eval_freq": 0,
-  "trackio": {
-    "enable": false
-  }
+  "output_dir": "outputs/train/demo01_act"
 }
