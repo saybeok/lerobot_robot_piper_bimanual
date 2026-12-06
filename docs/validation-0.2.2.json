@@ -1,0 +1,48 @@
+{
+  "version": "0.2.2",
+  "date": "2026-12-06",
+  "environment": {
+    "lerobot": "0.7.0",
+    "piper_sdk": "0.7.0a1",
+    "python-can": "4.6.1",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "av": "15.1.0"
+  },
+  "regression": {
+    "passed": 240,
+    "failed": 0,
+    "skipped": 0,
+    "duration_seconds": 19.72
+  },
+  "profile_cli_tests": 44,
+  "can_setup_tests": 12,
+  "short_commands": {
+    "configure": "passed",
+    "check_mock": "passed",
+    "teleop_mock": "passed",
+    "record_mock": "passed",
+    "resume_mock": "passed",
+    "train_act_cpu_one_step": "passed",
+    "prepare_policy": "passed"
+  },
+  "dataset": {
+    "episodes": 2,
+    "frames": 18,
+    "fps": 30,
+    "action_dimensions": 14,
+    "camera_shape": [
+      3,
+      64,
+      64
+    ]
+  },
+  "training": {
+    "optimizer_steps": 1,
+    "batch_size": 2,
+    "num_workers": 0,
+    "device": "cpu"
+  },
+  "host_system_configuration_changed": false,
+  "physical_robot_or_camera_opened": false
+}

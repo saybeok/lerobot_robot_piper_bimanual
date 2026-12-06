@@ -17,3 +17,4 @@ dist/
 local_data/
 test-output/
 outputs/
+.piper/

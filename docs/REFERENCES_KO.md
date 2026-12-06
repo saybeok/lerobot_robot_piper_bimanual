@@ -66,9 +66,10 @@ AgileX Robotics와 Hugging Face가 관리하는 공식 저장소·문서입니�
 | 수집·학습·평가 흐름 | [Imitation Learning — v0.7.0](https://github.com/huggingface/lerobot/blob/v0.7.0/docs/source/il_robots.mdx) | [Imitation Learning for Robots](https://huggingface.co/docs/lerobot/il_robots) |
 | ACT 학습 | [ACT — v0.7.0](https://github.com/huggingface/lerobot/blob/v0.7.0/docs/source/act.mdx) | [ACT](https://huggingface.co/docs/lerobot/act) |
 
-LeRobot 일반 예제에는 SO-101 등 다른 장치 타입이 포함됩니다. PiPER의 장치 타입과
-포트는 [양팔 사용 가이드](QUICKSTART_KO.md)를 따릅니다. 여러 에피소드 수집에는
-PiPER의 일시 중지·재개 처리를 포함한 `piper-v3-record`를 사용합니다.
+LeRobot 일반 예제에는 SO-101 등 다른 장치 타입이 포함됩니다. PiPER의 장비 설정과
+실행은 [빠른 시작](QUICKSTART_KO.md)을 따릅니다. `piper-v3 record`는 저장된 설정으로
+일시 중지·재개 처리를 포함한 수집기를 실행합니다. 직접 옵션을 지정하려면
+[상세 명령](ADVANCED_USAGE_KO.md)의 `piper-v3-record` 예제를 사용합니다.
 데이터셋 형식과 학습은 위 LeRobot 원문으로 확인할 수 있습니다.
 
 ## 4. AgileX의 추가 공식 개발 경로

@@ -1,5 +1,9 @@
 # Ubuntu CAN 최초 설정
 
+기본 설치에서는 `sudo python3 scripts/setup_can.py`로 실제 네 어댑터의 역할을 선택합니다.
+이 도구가 아래 이름 규칙과 자동 활성화 서비스를 생성합니다. 적용 후 PC를 재부팅하십시오.
+이 문서는 기존 설정을 확인하거나 수동으로 복구할 때 참고합니다.
+
 [Linux 기준 환경](LINUX_STANDARD_KO.md)의 CAN 준비 절차입니다.
 Ubuntu 22.04의 systemd-udev로 이름을 고정하고, 네 개의 지정 포트에만 1 Mbps를
 설정합니다. Ethernet·Wi-Fi의 NetworkManager 구성을 변경할 필요는 없습니다.

@@ -5,7 +5,7 @@ identify the device backend and software versions used for each test.
 
 1. Use Python 3.12 and the pinned SDK/LeRobot versions in a separate environment.
 2. Install with `python -m pip install -e ".[cli,training,dev]"`.
-3. Run `ruff check src tests`, `ruff format --check src tests`, and `python -m pytest -q`.
+3. Run `ruff check src tests scripts`, `ruff format --check src tests scripts`, and `python -m pytest -q`.
 4. Run `piper-v3-workflow-smoke --output-dir /tmp/piper-workflow-<unique-name>`
    for changes affecting recording, cameras, dataset contracts or policy execution.
    This records and resumes an RGB dataset, trains ACT with LeRobot, then replays

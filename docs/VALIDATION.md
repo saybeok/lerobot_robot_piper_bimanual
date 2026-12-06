@@ -1,5 +1,31 @@
 # Validation record
 
+## 0.2.2 — 2026-12-06
+
+Saved installation profiles and the short `piper-v3` commands now wrap the
+existing LeRobot/PiPER execution paths. The motion controller, recording
+lifecycle and physical-unit contracts are unchanged.
+
+| Check | Executed result |
+| --- | --- |
+| Full regression suite | **240 passed**, 0 failed, 0 skipped; 19.72 s |
+| Profile CLI tests | 44 passed; profile validation, argv, opt-in, overwrite protection and command reporting |
+| CAN/install tool tests | 12 passed; full USB paths, unique mapping, conflict preservation, staging and dry-run behavior |
+| Short command integration | Configure, read-only check, finite bimanual teleop, record and resume passed with mock devices |
+| Saved RGB dataset | 2 episodes, 18 frames, 30 FPS, 14D state/action, 64 × 64 RGB |
+| Short training command | Actual LeRobot ACT training for 1 CPU optimizer step, then checkpoint contract preparation |
+| Static/dependency checks | Ruff lint/format, Bash syntax and `pip check` passed |
+
+The profile and CAN/install test counts are included in the full regression
+suite. The integration used actual LeRobot dataset/video/training code with
+mock arms and synthetic images. Training used `--num-workers 0` for the
+validation host's process-communication restrictions. The generated CAN files
+were checked in temporary directories; no host CAN or system service was changed.
+
+Evidence: [validation-0.2.2.json](validation-0.2.2.json) and
+[pytest-0.2.2.txt](pytest-0.2.2.txt). The CI workflow also exercises these short
+commands and retains the existing complete recording/training/execution checks.
+
 ## 0.2.1 — 2026-12-03
 
 The installation's master became silent while stationary, matching the SDK
