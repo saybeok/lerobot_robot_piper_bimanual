@@ -12,15 +12,23 @@ AgileX 공식 PiPER SDK V3를 사용하는 플러그인이며, 설치 후 `lerob
 
 ## 1. 설치
 
+Conda가 없으면 [Miniforge 공식 안내](https://github.com/conda-forge/miniforge#install)에 따라
+Linux x86_64용을 설치합니다. 설치 시 conda 초기화에 `yes`로 응답한 뒤 새 터미널을 엽니다.
+이미 `piper_v3_plugin` 환경이 있으면 `conda create`를 생략합니다.
+
 ```bash
+conda create -n piper_v3_plugin python=3.12 -y
+conda activate piper_v3_plugin
+
 sudo apt update
 sudo apt install -y git
 cd ~
 git clone https://github.com/saybeok/lerobot_robot_piper_bimanual.git
-cd lerobot_robot_piper_bimanual
+cd ~/lerobot_robot_piper_bimanual
 bash scripts/install_linux.sh
-source .piper/activate.sh
 ```
+
+설치기는 위 환경에 필요한 시스템 도구와 LeRobot·PiPER 패키지를 설치합니다.
 
 로봇 제어 프로그램을 종료하고 장비를 지지한 상태에서 CAN 연결을 지정합니다.
 
@@ -39,8 +47,8 @@ USB 위치를 실제 케이블 라벨과 대조해 배정하고, 확인 질문�
 새 터미널에서는 아래 두 줄로 환경을 활성화합니다. 이후 명령은 이 저장소 폴더에서 실행합니다.
 
 ```bash
+conda activate piper_v3_plugin
 cd ~/lerobot_robot_piper_bimanual
-source .piper/activate.sh
 ```
 
 ## 2. CAN 연결 확인

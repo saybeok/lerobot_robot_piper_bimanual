@@ -4,35 +4,41 @@
 설치 후에는 [LeRobot 명령](QUICKSTART_KO.md)에 포트·카메라·데이터셋을 직접 지정해 사용합니다.
 
 기준은 Ubuntu 22.04 LTS x86_64, Python 3.12, LeRobot 0.7.0,
-AgileX PiPER SDK 0.7.0a1입니다. Python 환경은 설치 도구가 준비하며 ROS 2는 필요하지 않습니다.
+AgileX PiPER SDK 0.7.0a1입니다. Conda로 Python 환경을 만들며 ROS 2는 필요하지 않습니다.
 하드웨어 조립과 로봇의 리더·팔로워 역할 설정이 완료된 장비를 기준으로 합니다.
 
 ## 1. 설치
 
 새 PC에서 실행합니다. 같은 이름의 작업 폴더가 이미 있다면 기존 작업을 보존하십시오.
+Conda가 없으면 [Miniforge 공식 안내](https://github.com/conda-forge/miniforge#install)에 따라
+Linux x86_64용을 설치합니다. 설치 시 conda 초기화에 `yes`로 응답한 뒤 새 터미널을 엽니다.
+이미 `piper_v3_plugin` 환경이 있으면 `conda create`를 생략합니다.
 
 ```bash
+conda create -n piper_v3_plugin python=3.12 -y
+conda activate piper_v3_plugin
+
 sudo apt update
 sudo apt install -y git
 cd ~
 git clone https://github.com/saybeok/lerobot_robot_piper_bimanual.git
-cd lerobot_robot_piper_bimanual
+cd ~/lerobot_robot_piper_bimanual
 bash scripts/install_linux.sh
-source .piper/activate.sh
 ```
 
 설치 스크립트에는 `sudo`를 붙이지 않습니다. 도구가 필요한 시스템 작업에서 권한을 요청합니다.
-시스템 도구와 `piper_v3_plugin` Python 환경을 준비하며,
-기존 conda가 없으면 공식 Miniforge를 체크섬 확인 후 설치합니다.
+위에서 만든 `piper_v3_plugin` 환경을 재사용해 시스템 도구와 LeRobot·PiPER 패키지를 설치합니다.
 기존 CUDA PyTorch는 유지하고, PyTorch가 없는 새 환경에는 CPU용을 설치합니다.
 
 새 터미널에서는 다음 두 줄로 같은 환경을 사용합니다.
 
 ```bash
+conda activate piper_v3_plugin
 cd ~/lerobot_robot_piper_bimanual
-source .piper/activate.sh
 ```
 
+기존 자동 설치 환경에서 `conda activate`가 인식되지 않으면 저장소 폴더에서
+`source .piper/activate.sh`를 사용합니다.
 설치 작업만 미리 확인하려면 `bash scripts/install_linux.sh --dry-run`을 사용합니다.
 
 ## 2. CAN 연결 지정
@@ -64,8 +70,8 @@ USB 포트·허브 위치를 바꾸면 다시 식별합니다. 규칙 충돌은 
 재부팅 후 실행합니다.
 
 ```bash
+conda activate piper_v3_plugin
 cd ~/lerobot_robot_piper_bimanual
-source .piper/activate.sh
 ip -br link show type can
 ip -details link show type can
 lerobot-teleoperate --robot.type=bi_piper_v3_follower --teleop.type=bi_piper_v3_leader --help
@@ -110,10 +116,10 @@ python -c "import torch; print(torch.cuda.is_available())"
 로봇 프로그램을 종료하고 직접 수정한 파일을 보관합니다. 저장소가 깨끗한 상태에서 실행합니다.
 
 ```bash
+conda activate piper_v3_plugin
 cd ~/lerobot_robot_piper_bimanual
 git pull --ff-only
 bash scripts/install_linux.sh
-source .piper/activate.sh
 ```
 
 기존 데이터 폴더는 삭제하지 않습니다. CAN 배선과 USB 위치가 같으면 CAN 설정을 반복할 필요가 없습니다.

@@ -5,7 +5,7 @@
 `lerobot-rollout`, `lerobot-find-cameras`는 LeRobot이 설치하는 명령입니다.
 `bi_piper_v3_follower`, `bi_piper_v3_leader`와 PiPER 제어 옵션은 이 저장소의 플러그인이 등록합니다.
 
-저장소 폴더에서 `source .piper/activate.sh`로 환경을 활성화합니다.
+`conda activate piper_v3_plugin`으로 환경을 활성화하고 저장소 폴더에서 실행합니다.
 기존 WeGo 환경의 `piper_leader`·`piper_follower`에는 이 가이드의 PiPER 옵션을 그대로 적용하지 않습니다.
 
 ## 명령별 도움말

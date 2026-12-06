@@ -7,8 +7,8 @@
 ## 1. 환경과 시작 자세
 
 ```bash
+conda activate piper_v3_plugin
 cd ~/lerobot_robot_piper_bimanual
-source .piper/activate.sh
 ip -br link show type can
 ```
 
