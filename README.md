@@ -45,6 +45,9 @@ source .piper/activate.sh
 
 ## 2. 장치 확인
 
+카메라 검색은 영상 수집을 준비할 때 진행합니다. 카메라 없이 텔레옵을 사용하려면
+CAN 연결을 확인한 뒤 3번의 텔레오퍼레이션 명령을 실행합니다.
+
 ```bash
 ip -br link show type can
 ip -details link show type can

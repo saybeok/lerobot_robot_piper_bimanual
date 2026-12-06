@@ -51,6 +51,8 @@ lerobot-teleoperate \
 
 ## 3. 카메라 확인
 
+영상 수집을 준비할 때 진행합니다. 2번의 텔레오퍼레이션 명령은 카메라 없이 사용할 수 있습니다.
+
 ```bash
 lerobot-find-cameras opencv
 ```
