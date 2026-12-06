@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import fields
+from typing import Literal
 
 from .model import (
     AXES,
@@ -295,19 +296,25 @@ class FollowerGroup(_Group):
         *,
         allow_motion: bool = False,
         allow_mode_transition: bool = False,
+        command_timeout_action: Literal["fault", "pause"] = "fault",
         **kwargs,
     ) -> None:
         super().__init__(backends, limits, **kwargs)
+        if command_timeout_action not in {"fault", "pause"}:
+            raise ValueError("command_timeout_action must be 'fault' or 'pause'")
         self.allow_motion = allow_motion
         self.allow_mode_transition = allow_mode_transition
+        self.command_timeout_action = command_timeout_action
         self._last_commands: dict[str, ArmCommand] | None = None
         self._lifecycle_lock = threading.RLock()
         self._paused = False
+        self._deadline_paused = False
+        self._write_in_progress = False
         self._needs_alignment = False
 
     @property
     def is_paused(self) -> bool:
-        """Whether an explicit pause currently prevents all target writes."""
+        """Whether an explicit pause or expired target lease prevents writes."""
         with self._lifecycle_lock:
             return self._paused
 
@@ -320,7 +327,8 @@ class FollowerGroup(_Group):
 
         Only the command-update deadline is suspended. Connected feedback and
         the mode/enable state of an already armed robot remain monitored. A
-        missed ACTIVE deadline or existing fault cannot be cleared by pausing.
+        missed ACTIVE deadline under the default fault policy, or any existing
+        fault, cannot be cleared by pausing.
         Repeated calls while paused are harmless and do not change hardware.
         """
         self._require_connected()
@@ -336,6 +344,9 @@ class FollowerGroup(_Group):
                     # cannot use pause/resume as an implicit fault reset.
                     self._check_running(samples)
                 self._paused = True
+                # An explicit application pause always needs explicit resume,
+                # even if this call follows an automatically expired lease.
+                self._deadline_paused = False
                 self._needs_alignment = True
         except Exception as exc:
             raise self._latch(str(exc)) from exc
@@ -365,6 +376,7 @@ class FollowerGroup(_Group):
                 if not self._paused:
                     return
                 self._paused = False
+                self._deadline_paused = False
                 self._needs_alignment = True
                 self._last_commands = None
                 self._last_command_at = self.clock() if self._armed else None
@@ -392,6 +404,21 @@ class FollowerGroup(_Group):
             and self._last_command_at is not None
             and self.clock() - self._last_command_at > self.limits.command_timeout_s
         ):
+            if self.command_timeout_action == "pause" and not self._write_in_progress:
+                # Native LeRobot saves/encodes episodes between synchronous
+                # Robot calls, without a device-level pause callback. With the
+                # explicit pause policy, a target lease expires here. Nothing
+                # is retransmitted; feedback/mode/enable checks keep running.
+                # A NEW send_action may start a new lease only after the same
+                # fresh feedback and pose checks as an explicit resume.
+                self._paused = True
+                self._deadline_paused = True
+                self._needs_alignment = True
+                logger.info(
+                    "PiPER target lease expired; writes paused. "
+                    "The next action must pass fresh feedback and startup alignment checks."
+                )
+                return
             raise SafetyFault(
                 "Command stream timed out; recreate the controller and realign before rearming."
             )
@@ -512,12 +539,32 @@ class FollowerGroup(_Group):
         try:
             self._require_connected()
             with self._lifecycle_lock:
+                try:
+                    self._check_command_deadline()
+                except Exception as exc:
+                    raise self._latch(str(exc)) from exc
                 if self._paused:
-                    # An explicit pause is not a fault. Refuse this call without
-                    # changing the paused state, so a later explicit resume works.
-                    raise SafetyFault("Controller is paused; call resume() before sending an action.")
+                    if not self._deadline_paused:
+                        # Explicit pause is never implicitly resumed by a goal.
+                        raise SafetyFault("Controller is paused; call resume() before sending an action.")
+                    try:
+                        samples = self._capture_all()
+                        self._require_connected()
+                        self._check_running(samples)
+                    except Exception as exc:
+                        raise self._latch(str(exc)) from exc
+                    self._paused = False
+                    self._deadline_paused = False
+                    self._needs_alignment = True
+                    self._last_commands = None
+                    self._last_command_at = self.clock()
+                # Never convert a slow/incomplete paired write into an idle
+                # interval. Its timeout remains a latched fault in both modes.
+                self._write_in_progress = True
             return self._send_action_locked(action)
         finally:
+            with self._lifecycle_lock:
+                self._write_in_progress = False
             self._command_lock.release()
 
     def _send_action_locked(self, action: Mapping[str, float]) -> dict[str, float]:

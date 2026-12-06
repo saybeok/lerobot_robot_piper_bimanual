@@ -1,0 +1,52 @@
+{
+  "hardware_opened": false,
+  "data_source": "synthetic",
+  "checks": {
+    "teleoperate": {
+      "command": "lerobot-teleoperate",
+      "exit_code": 0,
+      "seconds": 4.029
+    },
+    "record_two_episodes": {
+      "command": "lerobot-record",
+      "exit_code": 0,
+      "seconds": 6.334
+    },
+    "record_resume": {
+      "command": "lerobot-record",
+      "exit_code": 0,
+      "seconds": 5.082
+    },
+    "dataset_reload": {
+      "episodes": 3,
+      "frames": 15,
+      "action_dimensions": 14,
+      "camera_shape": [
+        3,
+        64,
+        64
+      ],
+      "video_backend": "pyav"
+    },
+    "train": {
+      "command": "lerobot-train",
+      "exit_code": 0,
+      "seconds": 6.39,
+      "optimizer_steps": 1
+    },
+    "replay": {
+      "command": "lerobot-replay",
+      "exit_code": 0,
+      "seconds": 4.743,
+      "send_calls": 5
+    },
+    "rollout": {
+      "command": "lerobot-rollout",
+      "exit_code": 0,
+      "seconds": 6.138,
+      "send_calls": 5,
+      "return_to_initial_position": false
+    }
+  },
+  "status": "passed"
+}

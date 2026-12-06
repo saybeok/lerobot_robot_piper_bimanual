@@ -13,7 +13,7 @@ SDK API·공식 예제·카메라·데이터셋·ACT 학습 문서 원문을 확
 | --- | --- |
 | 설치 대상 OS | Ubuntu 22.04 LTS, x86_64, Bash |
 | Python 환경 | Miniforge/conda의 Python 3.12, 환경 이름 `piper_v3_plugin` |
-| 플러그인 코드 | `0.2.2` |
+| 플러그인 코드 | `0.3.0` |
 | LeRobot | `0.7.0` |
 | AgileX PiPER SDK | `piper_sdk==0.7.0a1`, V3 인터페이스 |
 | CAN 전송 | Linux SocketCAN, 독립 USB-to-CAN 4개, 각 1 Mbps |
@@ -100,7 +100,7 @@ for name in ("lerobot_robot_piper_v3", "lerobot", "piper_sdk", "python-can", "to
 PY
 ```
 
-플러그인 `0.2.2`, LeRobot `0.7.0`, PiPER SDK `0.7.0a1`, python-can `4.6.1`을
+플러그인 `0.3.0`, LeRobot `0.7.0`, PiPER SDK `0.7.0a1`, python-can `4.6.1`을
 확인합니다. 새 터미널을 열 때는 다음 두 줄로 같은 환경에 들어갑니다.
 
 ```bash
@@ -199,7 +199,7 @@ v4l2-ctl --device=/dev/video0 --list-formats-ext
 | 순서 | 작업 | 완료 시 남길 자료 |
 | --- | --- | --- |
 | 1 | 각 쌍의 느린 추종·그리퍼 확인 후 한 프로세스 양팔 텔레옵 | 물리 매핑, 설정, 관찰 결과 |
-| 2 | 실제 카메라와 `piper-v3-record`로 수집 | 에피소드 수, 14D 상태·목표, RGB 영상 |
+| 2 | 실제 카메라와 `lerobot-record`로 수집 | 에피소드 수, 14D 상태·목표, RGB 영상 |
 | 3 | 저장 데이터 로딩과 추가 수집 확인 | 데이터셋 경로, 스키마, 추가 에피소드 결과 |
 | 4 | `examples/train_act.sh`로 ACT 학습 | 학습 설정, 체크포인트 |
 | 5 | 기록 에피소드 재생·학습 정책 실행 | 초기 자세, 실행 설정, 측정한 결과 |
@@ -211,7 +211,7 @@ v4l2-ctl --device=/dev/video0 --list-formats-ext
 
 이 구성의 기본 실행은 단일 프로세스 양팔입니다. 두 개의 단일 팔 텔레옵 프로세스를
 실행하는 과거 명령과 장치 타입·단위·데이터 저장 방식이 다릅니다.
-모방학습 수집에는 이 저장소의 `piper-v3-record` 예제를 사용하십시오.
+모방학습 수집은 [기본 `lerobot-record` 사용법](QUICKSTART_KO.md)을 따릅니다.
 
 ## 9. 납품할 자료
 

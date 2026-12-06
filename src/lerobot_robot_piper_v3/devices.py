@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import math
+import numbers
 from dataclasses import dataclass, field, fields
 from typing import Any, Literal
 
@@ -89,11 +90,17 @@ class PiperLeaderOptions(PiperOptions):
 class PiperFollowerOptions(PiperOptions):
     allow_motion: bool = False
     allow_mode_transition: bool = False
+    # Standard lerobot-record has intentional gaps during episode storage.
+    # Opt in to expiring target leases and rechecking the next new action;
+    # the default continues to latch any expired active command stream.
+    command_timeout_action: Literal["fault", "pause"] = "fault"
     cameras: dict[str, CameraConfig] = field(default_factory=dict)
     camera_max_age_ms: int = 250
 
     def validate_follower(self) -> None:
         self.validate_options()
+        if self.command_timeout_action not in {"fault", "pause"}:
+            raise ValueError("command_timeout_action must be 'fault' or 'pause'")
         if (
             isinstance(self.camera_max_age_ms, bool)
             or not isinstance(self.camera_max_age_ms, int)
@@ -197,6 +204,28 @@ def _motor_features(config: Any) -> dict[str, type]:
     return {
         f"{side}.{axis}.pos" if side else f"{axis}.pos": float for side in _ports(config) for axis in AXES
     }
+
+
+def _native_scalar(value: Any) -> Any:
+    """Adapt native LeRobot replay scalars, retaining strict core validation.
+
+    LeRobotDataset returns Torch tensors; native replay indexes each action
+    channel into a zero-dimensional tensor. Only such a scalar is unpacked.
+    Vectors/arrays stay invalid, and the controller still rejects booleans,
+    complex values, NaN/Inf and out-of-range goals before either arm is written.
+    """
+    if isinstance(value, numbers.Real):
+        return value
+    from torch import Tensor
+
+    if isinstance(value, Tensor) and value.ndim == 0:
+        try:
+            return value.detach().item()
+        except (RuntimeError, TypeError, ValueError):
+            # Unsupported tensor layouts/devices are rejected and latched by
+            # the same numeric validation as every other invalid target.
+            return value
+    return value
 
 
 def _make_cameras(config: PiperFollowerOptions) -> dict[str, Any]:
@@ -308,6 +337,7 @@ class _FollowerDevice(_FactoryCalibration):
             limits=config.make_limits(),
             allow_motion=config.allow_motion,
             allow_mode_transition=config.allow_mode_transition,
+            command_timeout_action=config.command_timeout_action,
         )
 
     @property
@@ -366,7 +396,7 @@ class _FollowerDevice(_FactoryCalibration):
             if self._group.is_connected or self._camera_attempts:
                 self._close_resources(suppress_errors=True)
             raise DeviceNotConnectedError()
-        return self._group.send_action(action)
+        return self._group.send_action({key: _native_scalar(value) for key, value in action.items()})
 
     @property
     def is_motion_paused(self) -> bool:

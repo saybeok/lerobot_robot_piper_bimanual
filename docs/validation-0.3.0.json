@@ -1,0 +1,41 @@
+{
+  "version": "0.3.0",
+  "date": "2026-12-06",
+  "hardware_opened": false,
+  "environment": {
+    "python": "3.12.16",
+    "lerobot": "0.7.0",
+    "piper_sdk": "0.7.0a1",
+    "python_can": "4.6.1",
+    "torch": "2.15.0+cpu",
+    "pyav": "15.1.0"
+  },
+  "pytest": {
+    "passed": 226,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 24.36,
+    "evidence": "pytest-0.3.0.txt"
+  },
+  "native_lifecycle_tests": 25,
+  "native_config_tests": 5,
+  "native_workflow": {
+    "status": "passed",
+    "evidence": "workflow-native-0.3.0.json",
+    "robot_backend": "mock",
+    "camera": "synthetic RGB",
+    "dataset_and_training": "actual LeRobot",
+    "automatic_return": false
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "ruff_format": "passed",
+    "pip_check": "passed",
+    "shell_syntax": "passed"
+  },
+  "package_build": {
+    "wheel": "passed",
+    "source_distribution": "passed"
+  },
+  "scope": "Native executable and plugin software integration; no physical robot or camera connected."
+}

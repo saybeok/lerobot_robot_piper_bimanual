@@ -1,5 +1,47 @@
 # Validation record
 
+## 0.3.0 — 2026-12-06
+
+The primary workflow now runs the installed, unmodified LeRobot console commands
+and native JSON configurations. The `piper-v3` command facade has been removed.
+
+| Check | Executed result |
+| --- | --- |
+| Full regression suite | **226 passed**, 0 failed, 0 skipped; 24.36 s |
+| Native lifecycle tests | 25 passed; lease expiry, persistent faults, paired-write timeout, scalar actions, actual multi-episode storage/reset/resume/rerecord |
+| Native config tests | 5 passed; upstream parsing, explicit motion opt-in, recorder pause policy, rollout return disabled |
+| `lerobot-teleoperate` | Finite bimanual teleoperation with mock arms |
+| `lerobot-record` and resume | 2 episodes with active reset, then 1 additional episode |
+| Native dataset reload | 3 episodes, 15 frames, 14D state/action, RGB 64 × 64 video decoded with PyAV |
+| `lerobot-train` | Actual ACT optimizer step and saved checkpoint |
+| `lerobot-replay` | 5 bimanual action dispatches from the native dataset |
+| `lerobot-rollout` | 5 bimanual action dispatches from the saved policy; automatic return disabled |
+| Static/dependency/build checks | Ruff, formatting, `pip check`, shell syntax, wheel and source distribution passed |
+
+The lifecycle/config counts are included in the full suite. Lifecycle tests
+exercise save delays exceeding the command deadline and confirm that fresh
+feedback, mode/enable and alignment checks remain effective. The explicit pause
+policy applies to any between-call gap; it does not infer an episode boundary.
+The standard reset phase remains active, unrecorded teleoperation.
+
+Dataset, video, optimizer, checkpoint and policy code were actual LeRobot
+executions. Device positions and camera images were synthetic; no hardware CAN
+interface or physical camera was opened. The ACT step establishes integration,
+not learned task performance. CI runs the same native CLI workflow as well as
+the retained legacy compatibility workflow.
+
+Evidence: [validation-0.3.0.json](validation-0.3.0.json),
+[pytest-0.3.0.txt](pytest-0.3.0.txt),
+[workflow-native-0.3.0.json](workflow-native-0.3.0.json).
+
+To reproduce with `.[cli,training,dev]` installed, use a new output directory:
+
+```bash
+python -m pytest -q
+python scripts/validate_native_workflow.py --output-dir ./test-output/native-new
+```
+
+
 ## 0.2.2 — 2026-12-06
 
 Saved installation profiles and the short `piper-v3` commands now wrap the

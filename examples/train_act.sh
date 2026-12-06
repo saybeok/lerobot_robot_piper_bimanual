@@ -6,7 +6,7 @@ if [[ "$#" -lt 2 || "$#" -gt 3 ]]; then
   exit 2
 fi
 
-lerobot-train \
+exec lerobot-train \
   --dataset.repo_id="${PIPER_DATASET_REPO_ID:-local/piper_bimanual}" \
   --dataset.root="$1" \
   --dataset.video_backend=pyav \
@@ -18,8 +18,3 @@ lerobot-train \
   --env_eval_freq=0 \
   --trackio.enable=false \
   --output_dir="$2"
-
-piper-v3-prepare-policy \
-  --policy_path="$2/checkpoints/last/pretrained_model" \
-  --dataset.root="$1" \
-  --dataset.repo_id="${PIPER_DATASET_REPO_ID:-local/piper_bimanual}"

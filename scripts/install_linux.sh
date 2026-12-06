@@ -146,8 +146,12 @@ Installation complete. From this repository, run:
   source .piper/activate.sh
   sudo python3 scripts/setup_can.py
 
-After CAN setup and reboot, activate this environment again and run:
-  piper-v3 configure
+After CAN setup and reboot, activate this environment again and check:
+  ip -br link show type can
+  lerobot-find-cameras opencv
+
+Review configs/teleop.json and configs/record.json for your ports and camera.
+The quick start uses lerobot-teleoperate, lerobot-record and lerobot-train.
 
 CAN setup only prepares network interfaces. It does not move or enable a robot.
 EOF

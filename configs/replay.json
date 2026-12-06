@@ -1,0 +1,16 @@
+{
+  "robot": {
+    "type": "bi_piper_v3_follower",
+    "id": "piper_bimanual",
+    "left_port": "can_follower1",
+    "right_port": "can_follower2",
+    "allow_motion": false
+  },
+  "dataset": {
+    "repo_id": "local/demo01",
+    "root": "local_data/demo01",
+    "episode": 0,
+    "fps": 30
+  },
+  "play_sounds": false
+}

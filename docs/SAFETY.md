@@ -14,7 +14,8 @@ operation, inspect the installation and identify the hardware stopping procedure
 | Optional mode transition | STANDBY then CAN_CTRL with new feedback; only stopped teaching/standby accepted | Safe posture for the transition |
 | Stale follower/continuous input, malformed action, one-side failure | Latches fault; stops accepting new targets for the group | Braking/canceling an already accepted move |
 | Explicit `event_hold` leader becomes quiet | Retains the last complete requested target; original receive times remain available | Detecting source power loss or disconnection from silence alone |
-| Command starvation | Background watchdog latches fault even if CAN feedback continues | A safety-rated watchdog on the robot controller |
+| Command starvation, default `command_timeout_action=fault` | Background watchdog latches fault even if CAN feedback continues | A safety-rated watchdog on the robot controller |
+| Command gap, explicit `command_timeout_action=pause` | Expires the target lease; no retransmission; a new action must pass fresh feedback and both-arm startup alignment | Distinguishing an intentional file save from a stalled application, braking or removing torque |
 | Episode pause | Blocks new targets and suspends the command deadline; continues feedback/mode/enable monitoring | Braking or removing torque |
 | Explicit resume | Rechecks feedback and requires startup alignment on the next action | Clearing an existing fault |
 | Normal close / Ctrl+C | Stops updates and closes connections | Stop, torque disable, gravity support, parking |
@@ -97,16 +98,29 @@ requirements. Do not run other GUIs, SDK examples or control publishers in paral
   No automatic firmware upgrade occurs.
 - Gripper width mode only. Angular feedback is rejected; software scale/offset
   must be explicitly measured. No `abs()` or hidden clipping is used.
-- Use `piper-v3-record` for multiple episodes. It explicitly pauses before
-  saving/reset and resumes only a healthy session. The generic upstream
-  recorder does not call this PiPER lifecycle interface.
+- The native `lerobot-record` config explicitly selects
+  `robot.command_timeout_action=pause`. Upstream has no device pause callback
+  around file/video saves. This policy applies to any between-call gap, including
+  a stalled active recording loop; the device cannot infer the reason. A gap
+  expires the target lease while feedback
+  and mode/enable/error monitoring continue. The next supplied action must pass
+  fresh feedback and both-arm startup alignment. It neither re-enables motors
+  nor changes modes on renewal. Slow/incomplete paired writes and real faults
+  still latch. **The upstream reset interval keeps teleoperation active.**
+- Default teleop, replay and rollout retain `command_timeout_action=fault`.
+  The legacy scoped recorder uses explicit `pause_motion`/`resume_motion` calls.
+  An explicit pause is never implicitly resumed by a supplied action.
 - Pausing an already timed-out ACTIVE stream cannot clear its fault. Feedback
   and enable/mode changes can still fault a paused session. A new action after
   resume must arrive within the configured command deadline.
 - Camera recording uses host timing and nominal dataset frame timestamps,
   without hardware synchronization. Inspect reported timing overruns.
-- Policy and replay commands validate local feature contracts before opening
-  robot ports. Every target remains subject to the controller's limits.
+- Native replay/rollout use the standard LeRobot dataset/policy formats. Match
+  named axes, degree/mm units, camera configuration and the initial pose before
+  executing them. The native rollout example explicitly disables automatic
+  return with `return_to_initial_position=false`. Every target remains subject
+  to the controller's limits. The additional sidecar/fingerprint checks described
+  for the legacy scoped tools apply only when using those tools.
 - Disconnect errors are logged while remaining resources are cleaned up. A
   logged cleanup failure must not be treated as a verified hardware stop.
 

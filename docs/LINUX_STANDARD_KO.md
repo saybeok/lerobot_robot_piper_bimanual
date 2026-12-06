@@ -1,14 +1,14 @@
-# PiPER Linux 간단 설치
+# PiPER Linux 설치
 
-**처음 한 번:** 패키지 설치 → CAN 연결 지정 → 장비·카메라 설정 저장.
-설치 후에는 [빠른 시작](QUICKSTART_KO.md)의 짧은 명령으로 사용합니다.
+**처음 한 번:** 패키지 설치 → CAN 연결 지정 → LeRobot 설정 확인.
+설치 후에는 [기본 LeRobot 명령](QUICKSTART_KO.md)으로 텔레옵·수집·학습을 실행합니다.
 
 기준은 Ubuntu 22.04 LTS x86_64, Python 3.12, LeRobot 0.7.0,
 AgileX PiPER SDK 0.7.0a1입니다. Python 환경은 설치 도구가 준비하며 ROS 2는 필요하지 않습니다.
 
 ## 1. 설치
 
-새 PC에서 실행합니다. 같은 이름의 작업 폴더가 이미 있다면 기존 파일을 보존하고 다른 폴더를 사용하십시오.
+새 PC에서 실행합니다. 같은 이름의 작업 폴더가 이미 있다면 기존 작업을 보존하십시오.
 
 ```bash
 sudo apt update
@@ -20,8 +20,8 @@ bash scripts/install_linux.sh
 source .piper/activate.sh
 ```
 
-설치 도구는 필요한 시스템 도구와 `piper_v3_plugin` 환경을 준비합니다.
-기존 conda가 없으면 공식 Miniforge를 내려받아 체크섬을 확인한 뒤 설치합니다.
+설치 도구는 시스템 도구와 `piper_v3_plugin` Python 환경을 준비합니다.
+기존 conda가 없으면 공식 Miniforge를 체크섬 확인 후 설치합니다.
 기존 CUDA PyTorch는 유지하고, PyTorch가 없는 새 환경에는 CPU용을 설치합니다.
 
 새 터미널에서는 다음 두 줄로 같은 환경을 사용합니다.
@@ -31,8 +31,7 @@ cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
 ```
 
-기존 conda를 사용하더라도 `.piper/activate.sh`가 설치 때 확인한 경로를 사용합니다.
-설치 전에 수행할 작업만 확인하려면 `bash scripts/install_linux.sh --dry-run`을 사용합니다.
+설치 작업만 미리 확인하려면 `bash scripts/install_linux.sh --dry-run`을 사용합니다.
 
 ## 2. CAN 연결 지정
 
@@ -42,7 +41,7 @@ source .piper/activate.sh
 sudo python3 scripts/setup_can.py
 ```
 
-표시되는 현재 포트와 USB 위치를 **실제 케이블 라벨과 대조**해 네 역할을 선택합니다.
+현재 CAN 포트와 USB 위치를 **실제 케이블 라벨과 대조**해 네 역할을 선택합니다.
 
 | 역할 | 저장할 이름 |
 | --- | --- |
@@ -54,43 +53,49 @@ sudo python3 scripts/setup_can.py
 도구가 이름 고정과 1 Mbps 자동 활성화를 설정합니다. 안내에 따라 PC를 재부팅합니다.
 이 설정은 CAN 인터페이스에 적용하며 로봇의 Master/Slave 역할이나 영점을 변경하지 않습니다.
 
-USB 포트·허브 위치를 바꾸면 다시 식별합니다. 이름 변경 규칙 충돌이 표시되면
-[CAN 상세 설정](CAN_SETUP_KO.md)을 확인하고 기존 규칙을 임의로 지우지 않습니다.
+USB 포트·허브 위치를 바꾸면 다시 식별합니다. 규칙 충돌은 [CAN 상세 설정](CAN_SETUP_KO.md)을 확인합니다.
 
-## 3. 장비·카메라 설정 저장
+## 3. LeRobot 장비 설정
 
-재부팅 후 환경을 열고 실행합니다.
+재부팅 후 실행합니다.
 
 ```bash
 cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
-piper-v3 configure
-piper-v3 check
+ip -br link show type can
+lerobot-find-cameras opencv
 ```
 
-네 포트를 확인하고 카메라 번호 또는 장치 경로를 저장합니다. 카메라 없이 시연할 때는 `none`을 입력합니다.
-카메라 장치는 `v4l2-ctl --list-devices`로 확인합니다.
+네 포트가 `UP`인지 확인합니다. `UP`은 인터페이스 활성 상태이며 로봇 피드백 수신 여부는
+텔레옵 시작 시 별도로 확인됩니다. 카메라는 실제 RGB 장치 번호 또는 경로를 선택합니다.
 
-설정 파일은 `~/.config/piper-v3/robot.json`입니다. 기본 데이터 위치는 `~/piper_data`,
-학습 출력 위치는 `~/piper_outputs`입니다. 여러 장비 설정은 `--profile`로 구분할 수 있습니다.
+| 파일 | 확인할 항목 |
+| --- | --- |
+| `configs/teleop.json` | `robot.left_port/right_port`, `teleop.left_port/right_port` |
+| `configs/record.json` | 같은 네 포트, `robot.cameras.front.index_or_path`, 작업 설명·에피소드 수 |
+| `configs/train_act.json` | 수집 파일과 같은 `dataset.repo_id/root`, CPU 또는 CUDA |
 
-`check`의 수신 준비 안내 뒤에 지지한 리더를 한 대씩 조금 움직입니다.
-네 연결을 확인한 뒤 [양팔 텔레옵과 수집](QUICKSTART_KO.md)을 시작합니다.
+기본 CAN 이름이 표와 같으면 포트 수정은 필요하지 않습니다.
+카메라 번호가 0이 아니라면 `configs/record.json`에서 변경하십시오.
+데이터는 저장소 폴더 아래 `local_data/demo01`, 학습 결과는 `outputs/train/demo01_act`에 저장합니다.
+상대 경로는 **명령을 실행하는 저장소 폴더 기준**입니다.
+
+이 파일은 기본 LeRobot의 `--config_path` 형식입니다. 별도 설정 생성 명령은 필요하지 않습니다.
+설정 확인 후 [양팔 텔레옵과 수집](QUICKSTART_KO.md)을 실행하십시오.
 
 ## GPU 학습
 
 설치 기본값은 CPU입니다. GPU 학습용 PC에서는 [PyTorch 공식 설치 선택기](https://pytorch.org/get-started/locally/)에서
-설치된 NVIDIA 드라이버에 맞는 CUDA 명령을 선택하여 **같은 `piper_v3_plugin` 환경**에 적용합니다.
-CUDA 사용 가능 여부를 확인한 뒤 `piper-v3 train --name demo01 --device cuda`를 실행합니다.
+설치된 NVIDIA 드라이버에 맞는 CUDA 명령을 선택해 같은 `piper_v3_plugin` 환경에 적용합니다.
 
 ```bash
 python -c "import torch; print(torch.cuda.is_available())"
+lerobot-train --config_path configs/train_act.json --policy.device=cuda
 ```
 
 ## 기존 설치 갱신
 
-실행 중인 로봇 프로그램을 종료한 뒤, 저장소에 직접 수정한 파일이 없다면 다음을 실행합니다.
-직접 수정한 파일이 있거나 다른 커밋을 고정해 사용 중이면 기존 작업을 보존하고 별도 폴더에 설치합니다.
+로봇 프로그램을 종료하고 직접 수정한 설정 파일을 보관합니다. 저장소가 깨끗한 상태에서 실행합니다.
 
 ```bash
 cd ~/lerobot_robot_piper_bimanual
@@ -99,7 +104,8 @@ bash scripts/install_linux.sh
 source .piper/activate.sh
 ```
 
+직접 수정한 파일이 있으면 먼저 별도 보관하고 적용합니다. 기존 데이터 폴더는 삭제하지 않습니다.
 CAN 배선과 USB 위치가 같으면 CAN 설정을 반복할 필요가 없습니다.
-처음 이 빠른 시작을 사용하는 경우에는 `piper-v3 configure`로 장비 설정을 저장합니다.
+기존 `piper-v3 configure` 프로필 대신 `configs/*.json`의 기본 LeRobot 설정을 사용합니다.
 
 [수동 설치·개발 점검](MANUAL_INSTALL_KO.md) · [공식 참고자료](REFERENCES_KO.md) · [설치·인수 기록](INSTALLATION_RECORD_KO.md)

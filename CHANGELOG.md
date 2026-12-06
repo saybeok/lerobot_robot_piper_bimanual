@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.0 - 2026-12-06
+
+Use the native LeRobot commands throughout the public workflow:
+`lerobot-teleoperate`, `lerobot-record`, `lerobot-train`, `lerobot-replay` and
+`lerobot-rollout`. Remove the recently introduced `piper-v3` facade and profile
+format. Existing scoped diagnostic/execution tools remain for compatibility.
+
+- Add ready-to-edit native JSON configs for four CAN interfaces, RGB recording,
+  ACT training, episode replay and bounded policy rollout. Default live motion
+  stays disabled until explicitly requested. Rollout automatic return is disabled.
+- Integrate unmodified native recording through the explicit
+  `command_timeout_action=pause` option: expired leases stop new writes, preserve
+  feedback/mode/enable monitoring and require fresh startup alignment on a new
+  action. Real faults and slow paired writes still latch; default behavior is
+  `fault`. Standard reset intervals continue teleoperation without recording.
+- Accept native zero-dimensional Torch replay scalars while rejecting vectors,
+  arrays, boolean/complex/non-finite targets and preserving physical-unit limits.
+- Replace facade examples and CI with actual native CLI record/resume/train/
+  replay/rollout checks. Keep first-time Linux/CAN setup helpers.
+- Simplify Korean installation and usage documentation around the standard
+  commands; retain official manufacturer and LeRobot references.
+
+## 0.2.2 - 2026-12-06
+
+Added Ubuntu installation/CAN assignment helpers and a saved-profile command
+facade. Version 0.3.0 keeps the installation helpers and replaces the facade with
+standard LeRobot configuration files and executables.
+
 ## 0.2.1 - 2026-12-03
 
 Corrects the assumption that every PiPER master publishes periodic targets

@@ -58,11 +58,12 @@ before replacing the cache. See [LEADER_INPUT.md](LEADER_INPUT.md).
 
 ## Action recording fidelity
 
-`piper-v3-record` stores the targets returned by `Robot.send_action()` alongside
-the preceding observation. It pauses target transmission around save/reset,
-and the stored timestamps use LeRobot's nominal frame-index/FPS convention.
-Timing overruns are counted in the session report. They are not hardware
-capture timestamps.
+The standard `lerobot-record` command stores both arms and configured cameras
+in one dataset. Reset intervals keep teleoperation active but do not add frames.
+The record config uses expiring target leases during file-save gaps; renewed
+commands must pass fresh feedback and initial-pose checks. Frame timestamps
+follow LeRobot's nominal frame-index/FPS convention and are not hardware capture
+timestamps. Inspect LeRobot's reported cadence before using the data.
 
 In the inspected LeRobot 0.7.0 `lerobot_record.py`, the recorder logs the
 processor's action values rather than `_sent_action` returned by the robot.
@@ -86,7 +87,22 @@ shape and nonblocking `read_latest(max_age_ms)` support. The plugin refuses a
 blocking base-class fallback. `camera_max_age_ms=250` by default. It does not
 guarantee exposure-time alignment among cameras or with CAN feedback.
 
-## Dataset and policy contracts
+## Native dataset and policy format
+
+The main workflow uses standard `lerobot-record`, `lerobot-train`,
+`lerobot-replay` and `lerobot-rollout`. Native datasets contain LeRobot metadata,
+Parquet state/action rows and configured RGB videos. No PiPER-specific sidecar
+or checkpoint-preparation step is required by these native commands. Users
+must keep the declared named axes, degree/mm units, input mode and camera setup
+consistent when recording, appending, training and deploying. Native resume
+checks the upstream dataset feature/fps/robot compatibility; it does not add
+the legacy semantic-sidecar checks described below.
+
+## Legacy scoped dataset and policy contracts
+
+The retained `piper-v3-record/replay/rollout` development tools use an additional
+sidecar contract. The following applies to those tools, not automatically to
+standard LeRobot recordings.
 
 LeRobot's `meta/info.json` retains the upstream format. PiPER-specific values
 live in `meta/piper_v3_contract.json` so typed metadata readers do not discard
@@ -119,8 +135,8 @@ The execution tools verify ordered names, feature shapes, units and FPS before
 connecting to CAN. A policy prepared with `piper-v3-prepare-policy` includes
 the dataset contract fingerprint beside its normal LeRobot checkpoint files.
 Rollout checks the fingerprint and loads the saved pre/postprocessors, including
-normalization, before opening devices. Prepare the new checkpoint again after
-resuming training. The training helper performs this step automatically.
+normalization, before opening devices. For this legacy path, prepare a new checkpoint again after resuming training.
+The native workflow does not require checkpoint preparation.
 
 ## Source/API versions
 

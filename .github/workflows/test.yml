@@ -33,7 +33,7 @@ jobs:
       - name: Run synthetic bimanual demonstration
         timeout-minutes: 1
         run: piper-v3-mock-demo --seconds 2 --fps 30
-      - name: Exercise the short profile commands without hardware
+      - name: Exercise the standard LeRobot commands without hardware
         timeout-minutes: 5
         env:
           OMP_NUM_THREADS: '2'
@@ -41,21 +41,7 @@ jobs:
           HF_HUB_OFFLINE: '1'
         run: |
           bash scripts/install_linux.sh --dry-run
-          PIPER_TEST_PROFILE="$RUNNER_TEMP/piper-profile.json"
-          piper-v3 configure --profile "$PIPER_TEST_PROFILE" --non-interactive \
-            --camera 0 --width 64 --height 64 \
-            --data-dir "$RUNNER_TEMP/piper-quick-data" \
-            --output-dir "$RUNNER_TEMP/piper-quick-models"
-          piper-v3 check --profile "$PIPER_TEST_PROFILE" --mock
-          piper-v3 teleop --profile "$PIPER_TEST_PROFILE" --mock --seconds 0.3 --allow-motion
-          piper-v3 record --profile "$PIPER_TEST_PROFILE" --mock --name demo01 \
-            --task "Move object with both arms" --episodes 1 \
-            --episode-seconds 0.3 --reset-seconds 0 --allow-motion
-          piper-v3 record --profile "$PIPER_TEST_PROFILE" --mock --name demo01 \
-            --task "Move object with both arms" --episodes 1 \
-            --episode-seconds 0.3 --reset-seconds 0 --resume --allow-motion
-          piper-v3 train --profile "$PIPER_TEST_PROFILE" --name demo01 \
-            --device cpu --steps 1 --batch-size 2 --num-workers 0
+          python scripts/validate_native_workflow.py --output-dir "$RUNNER_TEMP/piper-native-workflow"
       - name: Record, resume, train, replay and run a policy
         timeout-minutes: 10
         env:
@@ -71,6 +57,8 @@ jobs:
           path: |
             ${{ runner.temp }}/piper-workflow/report.json
             ${{ runner.temp }}/piper-workflow/*.log
+            ${{ runner.temp }}/piper-native-workflow/report.json
+            ${{ runner.temp }}/piper-native-workflow/*.log
           if-no-files-found: ignore
           retention-days: 7
       - name: Build wheel and source distribution

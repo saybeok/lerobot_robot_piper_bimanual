@@ -1,4 +1,4 @@
-# Contribution package: 0.2.0
+# Contribution package: 0.3.0
 
 This package integrates one or two PiPER leader/follower pairs with LeRobot and
 provides the local workflow from RGB demonstrations to trained-policy execution.
@@ -9,7 +9,7 @@ contribution is a community-device documentation entry.
 | --- | --- |
 | Repository | [saybeok/lerobot_robot_piper_bimanual](https://github.com/saybeok/lerobot_robot_piper_bimanual) |
 | Distribution / import | `lerobot_robot_piper_v3` |
-| Package version | `0.2.0` |
+| Package version | `0.3.0` |
 | Pinned integrations | LeRobot `0.7.0`, PiPER SDK `0.7.0a1` |
 | Bimanual contract | Left J1..J6 + gripper, then right J1..J6 + gripper; degrees/mm |
 
@@ -27,16 +27,15 @@ The workflow uses standard LeRobot datasets and checkpoints:
 | --- | --- | --- |
 | Inspect | `piper-v3-check` | Read-only per-frame feedback checks |
 | Teleoperate | `lerobot-teleoperate` | Both leader/follower pairs in one process |
-| Record / resume | `piper-v3-record` | RGB video, multiple episodes, explicit episode pause, local dataset resume |
+| Record / resume | `lerobot-record` | RGB video, multiple episodes, active reset, guarded idle leases, native dataset resume |
 | Train / resume | `lerobot-train` | Native ACT training and saved training-state resume |
-| Prepare policy | `piper-v3-prepare-policy` | Canonical channel/unit schema and checkpoint/processor hashes |
-| Replay | `piper-v3-replay` | Complete episode preflight and bounded target dispatch |
-| Run policy | `piper-v3-rollout` | Saved policy processors, checked observations/actions and bounded inference |
+| Replay | `lerobot-replay` | Native episode playback through the shared controller guards |
+| Run policy | `lerobot-rollout` | Native saved-policy execution; duration bounded and automatic return disabled |
 
 [WORKFLOWS.md](WORKFLOWS.md) contains the command sequence.
-`examples/train_act.sh` runs native ACT training and then prepares the resulting
-checkpoint. Dataset and checkpoint sidecars preserve the PiPER unit/order
-contract without altering upstream file formats.
+`examples/train_act.sh` runs native ACT training. Standard recordings and
+checkpoints use LeRobot formats directly. Legacy scoped tools retain their
+additional sidecar/fingerprint checks for existing workflows.
 
 ## Reproducible evidence
 
@@ -46,7 +45,7 @@ The repository defines these local software gates:
 ruff check src tests
 ruff format --check src tests
 python -m pytest -q
-piper-v3-workflow-smoke --output-dir ./test-output/contribution-check
+python scripts/validate_native_workflow.py --output-dir ./test-output/contribution-check
 python -m build
 ```
 
@@ -56,13 +55,11 @@ integration, dataset lifecycle, execution contracts and cleanup. Its policy
 tests include a trained tiny ACT checkpoint loaded through real saved
 pre/postprocessors and a state-only LeRobot policy.
 
-The complete workflow smoke run has been executed: two RGB-video episodes were
-recorded, a third was appended in a separate session, and the saved videos were
-reloaded with PyAV. Native `lerobot-train` performed three ACT optimizer steps
-and resumed to step four. The prepared checkpoint then ran through replay and
-policy execution, each dispatching three 14D actions to mock followers. The
-workflow checks stored training-step metadata and execution reports, and saves
-stage logs with its report.
+The native command workflow recorded two RGB episodes with reset, appended a
+third in a separate CLI process, and reloaded the 14D state/action plus video.
+Native `lerobot-train` performed an ACT optimizer step and saved its checkpoint.
+Native replay and rollout each dispatched five actions to both mock followers.
+The regression suite also retains tests for the earlier scoped execution tools.
 
 These executions used synthetic images/positions and opened no real CAN
 interface, robot or physical camera. They establish working software paths;

@@ -1,0 +1,42 @@
+{
+  "robot": {
+    "type": "bi_piper_v3_follower",
+    "id": "piper_bimanual",
+    "left_port": "can_follower1",
+    "right_port": "can_follower2",
+    "allow_motion": false,
+    "command_timeout_action": "pause",
+    "cameras": {
+      "front": {
+        "type": "opencv",
+        "index_or_path": 0,
+        "width": 640,
+        "height": 480,
+        "fps": 30
+      }
+    }
+  },
+  "teleop": {
+    "type": "bi_piper_v3_leader",
+    "id": "piper_bimanual_leader",
+    "left_port": "can_leader1",
+    "right_port": "can_leader2",
+    "leader_input_mode": "event_hold",
+    "connect_timeout_s": 60
+  },
+  "dataset": {
+    "repo_id": "local/demo01",
+    "root": "local_data/demo01",
+    "single_task": "양손으로 물체 옮기기",
+    "fps": 30,
+    "num_episodes": 10,
+    "episode_time_s": 20,
+    "reset_time_s": 10,
+    "push_to_hub": false,
+    "no_stamp": true,
+    "streaming_encoding": true,
+    "encoder_threads": 2
+  },
+  "display_data": false,
+  "play_sounds": false
+}
