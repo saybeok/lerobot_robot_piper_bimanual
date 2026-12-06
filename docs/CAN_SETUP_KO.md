@@ -4,6 +4,10 @@
 Ubuntu 22.04의 systemd-udev로 이름을 고정하고, 네 개의 지정 포트에만 1 Mbps를
 설정합니다. Ethernet·Wi-Fi의 NetworkManager 구성을 변경할 필요는 없습니다.
 
+제조사의 원문은 [AgileX CAN 설정 안내](https://github.com/agilexrobotics/piper_sdk/blob/0.7.0a1/assets/can_config.MD)입니다.
+SDK 도구의 `bus-info` 식별과 이 문서의 udev `ID_PATH` 식별을 구분하십시오.
+역할·메시지·공식 예제 링크는 [공식 참고자료](REFERENCES_KO.md)에 정리되어 있습니다.
+
 **설정 중에는 로봇 제어 프로그램을 종료하고 로봇을 지지하십시오.**
 CAN을 DOWN하거나 USB를 분리하는 것은 로봇을 물리적으로 정지시키는 절차가 아닙니다.
 로봇의 안전한 상태를 먼저 확보한 뒤 아래 네트워크 설정을 수행합니다.

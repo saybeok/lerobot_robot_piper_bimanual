@@ -12,6 +12,7 @@ and one gripper opening, giving a fixed 14-dimensional action/state contract.
 Single leader/follower pairs use the same controller and workflow commands.
 
 [Linux 기준 설치](docs/LINUX_STANDARD_KO.md) · [한국어 사용 안내](docs/QUICKSTART_KO.md) ·
+[공식 참고자료](docs/REFERENCES_KO.md) ·
 [Workflow commands](docs/WORKFLOWS.md) ·
 [Operation and stopping](docs/SAFETY.md) · [Test results](docs/VALIDATION.md)
 
@@ -230,10 +231,18 @@ build. [Validation](docs/VALIDATION.md) records the execution environment and
 results. [Contributing](CONTRIBUTING.md) and [NOTICE](NOTICE) describe review,
 licensing and development attribution.
 
-Upstream references:
+## Official upstream references
 
-- [LeRobot hardware interfaces](https://huggingface.co/docs/lerobot/main/integrate_hardware)
-- [LeRobot training workflows](https://huggingface.co/docs/lerobot/il_robots)
-- [PiPER SDK 0.7.0a1](https://github.com/agilexrobotics/piper_sdk/tree/0.7.0a1)
+| Maintainer | Official reference | Role in this setup |
+| --- | --- | --- |
+| AgileX Robotics | [PiPER SDK 0.7.0a1](https://github.com/agilexrobotics/piper_sdk/tree/0.7.0a1) | CAN transport and robot commands |
+| AgileX Robotics | [V3 API](https://github.com/agilexrobotics/piper_sdk/blob/0.7.0a1/assets/V3/INTERFACE_V3.MD) and [V3 examples](https://github.com/agilexrobotics/piper_sdk/blob/0.7.0a1/piper_sdk/demo/V3/README.MD) | Status, joint/gripper control, modes and role APIs |
+| Hugging Face | [LeRobot v0.7.0](https://github.com/huggingface/lerobot/tree/v0.7.0) | Hardware interfaces, cameras, datasets and policy training |
+
+The [official reference index](docs/REFERENCES_KO.md) links the versioned CAN,
+master/slave, camera, dataset and ACT documentation, with notes on how each
+applies to this four-interface setup. It also lists AgileX's pyAgxArm and
+ROS 2 paths for separate integration work. This package implements the
+bimanual and session integration on top of the SDK and LeRobot.
 
 Apache-2.0 for this package; dependencies retain their own licenses.

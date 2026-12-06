@@ -4,6 +4,9 @@ PiPER 리더 2대와 팔로워 2대를 사용하는 **이 프로젝트의 기준
 새 PC 준비부터 네 CAN 채널 확인까지 이 문서를 따르고, 이후
 [양팔 사용 가이드](QUICKSTART_KO.md)에서 텔레오퍼레이션·카메라 수집·학습을 진행합니다.
 
+[제조사·LeRobot 공식 참고자료](REFERENCES_KO.md)에서 현재 설치 버전에 맞는
+SDK API·공식 예제·카메라·데이터셋·ACT 학습 문서 원문을 확인할 수 있습니다.
+
 ## 1. 기준 구성
 
 | 항목 | 기준 |
@@ -232,6 +235,7 @@ v4l2-ctl --device=/dev/video0 --list-formats-ext
 | [CAN 최초 설정](CAN_SETUP_KO.md) | 포트 식별, 이름 고정, 1 Mbps, 재부팅 적용·해제 |
 | [양팔 사용 가이드](QUICKSTART_KO.md) | 텔레옵, RGB 수집, ACT 학습, 재생, 정책 실행 |
 | [전체 작업 명령](WORKFLOWS.md) | 데이터셋 추가 수집과 학습 재개 상세 명령 |
+| [제조사·LeRobot 공식 참고자료](REFERENCES_KO.md) | AgileX SDK·공식 예제, LeRobot 카메라·데이터셋·학습 원문 |
 | [설치·인수 기록](INSTALLATION_RECORD_KO.md) | 현장 환경과 실행 결과 양식 |
 | [동작 및 정지 안내](SAFETY.md) | 모드, 활성화, 오류, 종료 동작 |
 | [소프트웨어 검증 기록](VALIDATION.md) | 수행한 테스트와 실행 환경 |

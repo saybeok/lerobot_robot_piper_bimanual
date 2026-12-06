@@ -6,6 +6,7 @@ PiPER 리더 2대와 팔로워 2대를 한 프로세스에서 제어하고, 카�
 
 새 PC의 준비는 [Linux 기준 환경 및 최초 설치](LINUX_STANDARD_KO.md)에서 시작합니다.
 이 문서는 설치를 마친 뒤의 사용 순서를 설명합니다.
+API와 학습 원문은 [AgileX·LeRobot 공식 참고자료](REFERENCES_KO.md)를 참조하십시오.
 
 | 작업 | 명령 |
 | --- | --- |
