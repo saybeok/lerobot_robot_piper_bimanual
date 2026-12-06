@@ -11,8 +11,25 @@ interfaces, and LeRobotDataset storage. Each arm contributes six joint angles
 and one gripper opening, giving a fixed 14-dimensional action/state contract.
 Single leader/follower pairs use the same controller and workflow commands.
 
-[한국어 시작 안내](docs/QUICKSTART_KO.md) · [Workflow commands](docs/WORKFLOWS.md) ·
+[Linux 기준 설치](docs/LINUX_STANDARD_KO.md) · [한국어 사용 안내](docs/QUICKSTART_KO.md) ·
+[Workflow commands](docs/WORKFLOWS.md) ·
 [Operation and stopping](docs/SAFETY.md) · [Test results](docs/VALIDATION.md)
+
+## Linux reference setup
+
+The project's reference deployment targets **Ubuntu 22.04 LTS x86_64, Python
+3.12 and four independent 1 Mbps SocketCAN interfaces**. Start with the
+[Linux setup guide](docs/LINUX_STANDARD_KO.md) on a new computer. It covers a
+pinned code revision, software checks, persistent CAN names and activation,
+camera identification, and an [installation record](docs/INSTALLATION_RECORD_KO.md).
+Then follow the Korean usage guide for single-process bimanual teleoperation,
+RGB recording, ACT training, episode replay and saved-policy execution.
+
+The reference code is version **0.2.1** at
+[`98575a9`](https://github.com/saybeok/lerobot_robot_piper_bimanual/tree/98575a93db9084b6fe253ee6b1fcc32c3dadbd0a).
+Its [software CI passed](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/runs/47022074367).
+CI runs on `ubuntu-latest`; record the actual installed OS and robot results
+separately. ROS 2 is not required for this LeRobot workflow.
 
 ## Commands
 
@@ -32,16 +49,20 @@ APIs. Datasets and checkpoints stay in standard LeRobot formats.
 
 ## Install
 
-Use Ubuntu, Python 3.12, LeRobot 0.7.0, and PiPER SDK 0.7.0a1. The SDK version
+Use Ubuntu 22.04 LTS, Python 3.12, LeRobot 0.7.0, and PiPER SDK 0.7.0a1. The SDK version
 is pinned because the transport adapter uses its exact command and thread APIs.
+The following installs the reference code; read the Linux setup guide for a
+new PC's system packages and CAN preparation.
 
 ```bash
 git clone https://github.com/saybeok/lerobot_robot_piper_bimanual.git
 cd lerobot_robot_piper_bimanual
+git checkout --detach 98575a93db9084b6fe253ee6b1fcc32c3dadbd0a
 conda create -n piper_v3_plugin python=3.12 -y
 conda activate piper_v3_plugin
 python -m pip install --upgrade pip
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+python -m pip install "python-can==4.6.1"
 python -m pip install -e ".[cli,training,dev]"
 ```
 
@@ -50,6 +71,9 @@ build appropriate to the GPU driver instead. Ubuntu `iproute2` and `can-utils`
 provide physical CAN inspection; use compiler/Python development headers if a
 dependency needs a local build. A source ZIP can also be installed from the
 folder containing `pyproject.toml`.
+The Linux onboarding documents were added after the reference code commit;
+read those documents on GitHub when using the pinned checkout. Capture installed
+versions because PyTorch and all transitive dependencies are not fully locked.
 
 | Reference | Name |
 | --- | --- |

@@ -1,5 +1,9 @@
 # Installation commissioning record
 
+Korean installation entry point: [Linux reference setup](LINUX_STANDARD_KO.md).
+Use the [Korean installation record](INSTALLATION_RECORD_KO.md) for a fillable
+environment, device mapping and observed-result form.
+
 Complete this record for each physical installation. Record dates, arm serial
 numbers, software commit/package hashes, firmware, mounting, operator and the
 observed result. Keep each entry associated with the exact software and robot

@@ -4,6 +4,9 @@ PiPER 리더 2대와 팔로워 2대를 한 프로세스에서 제어하고, 카�
 관절 데이터를 함께 수집합니다. 저장한 데이터는 LeRobot으로 학습하며,
 같은 인터페이스로 에피소드 재생과 학습한 정책 실행을 수행합니다.
 
+새 PC의 준비는 [Linux 기준 환경 및 최초 설치](LINUX_STANDARD_KO.md)에서 시작합니다.
+이 문서는 설치를 마친 뒤의 사용 순서를 설명합니다.
+
 | 작업 | 명령 |
 | --- | --- |
 | CAN 및 로봇 상태 확인 | `piper-v3-check` |
@@ -17,24 +20,18 @@ PiPER 리더 2대와 팔로워 2대를 한 프로세스에서 제어하고, 카�
 Python 패키지는 `lerobot_robot_piper_v3`이며, 양팔 장치 유형은
 `bi_piper_v3_leader`와 `bi_piper_v3_follower`입니다.
 
-## 1. 설치
+## 1. 설치한 환경 활성화
 
-Ubuntu에서 Python 3.12 전용 환경을 만듭니다.
+[Linux 기준 설치](LINUX_STANDARD_KO.md)에 따라 Ubuntu 22.04와 Python 3.12 환경을
+준비하고, 새 터미널에서 설치한 환경을 활성화합니다.
 
 ```bash
-git clone https://github.com/saybeok/lerobot_robot_piper_bimanual.git
-cd lerobot_robot_piper_bimanual
-conda create -n piper_v3_plugin python=3.12 -y
 conda activate piper_v3_plugin
-python -m pip install --upgrade pip
-python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e ".[cli,training,dev]"
+cd ~/lerobot_robot_piper_bimanual
 ```
 
-위 명령은 CPU PyTorch를 설치합니다. GPU로 학습하려면 드라이버에 맞는 PyTorch를
-설치하십시오. LeRobot 0.7.0과 PiPER SDK 0.7.0a1을 사용합니다.
-Ubuntu의 CAN 점검에는 `iproute2`, `can-utils`를 사용합니다. 의존성 빌드에서
-컴파일러 오류가 발생하면 해당 오류에 맞춰 빌드 도구와 Python 헤더를 설치합니다.
+LeRobot 0.7.0과 PiPER SDK 0.7.0a1을 사용합니다. CPU/GPU 빌드 선택,
+CAN 고정 이름·1 Mbps 설정, 카메라 식별과 설치 버전 기록은 기준 설치 문서를 따릅니다.
 
 ## 2. 장비 연결 전 소프트웨어 확인
 
@@ -210,6 +207,8 @@ piper-v3-replay \
 ## 8. 학습한 정책 실행
 
 학습 때 사용한 데이터셋과 같은 카메라 이름·영상 크기를 사용합니다.
+아래 예제는 CUDA PyTorch와 GPU를 사용합니다. CPU 환경에서는
+`--device=cuda`를 `--device=cpu`로 변경하십시오.
 
 ```bash
 piper-v3-rollout \
