@@ -1,10 +1,11 @@
 # PiPER Linux 설치
 
-**처음 한 번:** 패키지 설치 → CAN 연결 지정 → LeRobot 설정 확인.
-설치 후에는 [기본 LeRobot 명령](QUICKSTART_KO.md)으로 텔레옵·수집·학습을 실행합니다.
+처음 한 번 패키지를 설치하고 CAN 연결을 지정합니다.
+설치 후에는 [LeRobot 명령](QUICKSTART_KO.md)에 포트·카메라·데이터셋을 직접 지정해 사용합니다.
 
 기준은 Ubuntu 22.04 LTS x86_64, Python 3.12, LeRobot 0.7.0,
 AgileX PiPER SDK 0.7.0a1입니다. Python 환경은 설치 도구가 준비하며 ROS 2는 필요하지 않습니다.
+하드웨어 조립과 로봇의 리더·팔로워 역할 설정이 완료된 장비를 기준으로 합니다.
 
 ## 1. 설치
 
@@ -20,7 +21,8 @@ bash scripts/install_linux.sh
 source .piper/activate.sh
 ```
 
-설치 도구는 시스템 도구와 `piper_v3_plugin` Python 환경을 준비합니다.
+설치 스크립트에는 `sudo`를 붙이지 않습니다. 도구가 필요한 시스템 작업에서 권한을 요청합니다.
+시스템 도구와 `piper_v3_plugin` Python 환경을 준비하며,
 기존 conda가 없으면 공식 Miniforge를 체크섬 확인 후 설치합니다.
 기존 CUDA PyTorch는 유지하고, PyTorch가 없는 새 환경에는 CPU용을 설치합니다.
 
@@ -57,7 +59,7 @@ sudo python3 scripts/setup_can.py
 
 USB 포트·허브 위치를 바꾸면 다시 식별합니다. 규칙 충돌은 [CAN 상세 설정](CAN_SETUP_KO.md)을 확인합니다.
 
-## 3. LeRobot 장비 설정
+## 3. 장치와 CLI 확인
 
 재부팅 후 실행합니다.
 
@@ -66,26 +68,27 @@ cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
 ip -br link show type can
 ip -details link show type can
+lerobot-teleoperate --help
 lerobot-find-cameras opencv
 ```
 
 네 포트가 모두 `UP`이고 각 채널에 `bitrate 1000000`이 표시되는지 확인합니다.
 `UP`은 인터페이스 활성 상태이며 로봇 피드백 수신 여부는 텔레옵 시작 시 별도로 확인됩니다.
-카메라는 검색 결과의 `Id`와 `outputs/captured_images`의 이미지를 대조해 선택합니다.
+도움말의 로봇 타입에 `bi_piper_v3_follower`, 리더 타입에 `bi_piper_v3_leader`가 표시되어야 합니다.
+카메라는 검색 결과의 `Id`와 `outputs/captured_images/`의 이미지를 대조해 선택합니다.
 
-| 파일 | 확인할 항목 |
+| 실행할 명령의 옵션 | 입력할 값 |
 | --- | --- |
-| `configs/teleop.json` | `robot.left_port/right_port`, `teleop.left_port/right_port` |
-| `configs/record.json` | 같은 네 포트, `robot.cameras.front.index_or_path`, 작업 설명·에피소드 수 |
-| `configs/train_act.json` | 수집 파일과 같은 `dataset.repo_id/root`, CPU 또는 CUDA |
+| `--robot.type` | `bi_piper_v3_follower` |
+| `--robot.left_port` / `--robot.right_port` | `can_follower1` / `can_follower2` |
+| `--teleop.type` | `bi_piper_v3_leader` |
+| `--teleop.left_port` / `--teleop.right_port` | `can_leader1` / `can_leader2` |
+| `--robot.cameras`의 `index_or_path` | 카메라 검색 결과의 실제 `Id` |
+| `--dataset.repo_id` / `--dataset.root` | 작업 이름 / 로컬 저장 폴더 |
 
-기본 CAN 이름이 표와 같으면 포트 수정은 필요하지 않습니다.
-카메라 번호가 0이 아니라면 `configs/record.json`에서 변경하십시오.
-데이터는 저장소 폴더 아래 `local_data/demo01`, 학습 결과는 `outputs/train/demo01_act`에 저장합니다.
+포트와 카메라는 [운용 절차](QUICKSTART_KO.md)의 명령어에서 바꿉니다.
+예제 데이터는 `local_data/demo01`, 학습 결과는 `outputs/train/demo01_act`에 저장합니다.
 상대 경로는 **명령을 실행하는 저장소 폴더 기준**입니다.
-
-이 파일은 기본 LeRobot의 `--config_path` 형식입니다. 별도 설정 생성 명령은 필요하지 않습니다.
-설정 확인 후 [양팔 텔레옵과 수집](QUICKSTART_KO.md)을 실행하십시오.
 
 ## GPU 학습
 
@@ -94,12 +97,14 @@ lerobot-find-cameras opencv
 
 ```bash
 python -c "import torch; print(torch.cuda.is_available())"
-lerobot-train --config_path configs/train_act.json --policy.device=cuda
 ```
+
+`True`이면 [ACT 학습 명령](QUICKSTART_KO.md#5-데이터-확인과-act-학습)의
+`--policy.device=cpu`를 `--policy.device=cuda`로 바꿔 실행합니다.
 
 ## 기존 설치 갱신
 
-로봇 프로그램을 종료하고 직접 수정한 설정 파일을 보관합니다. 저장소가 깨끗한 상태에서 실행합니다.
+로봇 프로그램을 종료하고 직접 수정한 파일을 보관합니다. 저장소가 깨끗한 상태에서 실행합니다.
 
 ```bash
 cd ~/lerobot_robot_piper_bimanual
@@ -108,8 +113,8 @@ bash scripts/install_linux.sh
 source .piper/activate.sh
 ```
 
-직접 수정한 파일이 있으면 먼저 별도 보관하고 적용합니다. 기존 데이터 폴더는 삭제하지 않습니다.
-CAN 배선과 USB 위치가 같으면 CAN 설정을 반복할 필요가 없습니다.
-기존 `piper-v3 configure` 프로필 대신 `configs/*.json`의 기본 LeRobot 설정을 사용합니다.
+기존 데이터 폴더는 삭제하지 않습니다. CAN 배선과 USB 위치가 같으면 CAN 설정을 반복할 필요가 없습니다.
+운용은 `lerobot-teleoperate`, `lerobot-record`, `lerobot-train` 명령을 사용합니다.
+반복 설정을 파일에 보관하려면 [선택적 설정 파일 사용](ADVANCED_USAGE_KO.md#설정-파일-사용-선택)을 참고하십시오.
 
 [수동 설치·개발 점검](MANUAL_INSTALL_KO.md) · [공식 참고자료](REFERENCES_KO.md) · [설치·인수 기록](INSTALLATION_RECORD_KO.md)

@@ -150,7 +150,8 @@ After CAN setup and reboot, activate this environment again and check:
   ip -br link show type can
   lerobot-find-cameras opencv
 
-Review configs/teleop.json and configs/record.json for your ports and camera.
+Use the lerobot-teleoperate, lerobot-record and lerobot-train examples in docs/QUICKSTART_KO.md.
+Set CAN ports, camera Id and dataset options directly in those commands.
 The quick start uses lerobot-teleoperate, lerobot-record and lerobot-train.
 
 CAN setup only prepares network interfaces. It does not move or enable a robot.

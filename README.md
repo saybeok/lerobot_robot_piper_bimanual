@@ -2,15 +2,15 @@
 
 [![Software checks](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/saybeok/lerobot_robot_piper_bimanual/actions/workflows/test.yml)
 
-**PiPER 리더 2대·팔로워 2대를 기본 LeRobot 명령으로 사용합니다.**
-`lerobot-teleoperate`로 양팔을 조작하고, `lerobot-record`로 카메라와 양팔 데이터를 함께 수집하고,
-`lerobot-train`으로 학습합니다. AgileX 공식 PiPER SDK V3를 사용하는 LeRobot 장치 플러그인입니다.
+PiPER 리더 2대와 팔로워 2대를 하나의 LeRobot 장치로 사용합니다.
+AgileX 공식 PiPER SDK V3를 사용하는 플러그인이며, 설치 후 `lerobot-teleoperate`,
+`lerobot-record`, `lerobot-train`에 장치와 작업 옵션을 직접 지정합니다.
 
-[설치](docs/LINUX_STANDARD_KO.md) · [사용법](docs/QUICKSTART_KO.md) · [공식 참고자료](docs/REFERENCES_KO.md)
+[설치](docs/LINUX_STANDARD_KO.md) · [운용 절차](docs/QUICKSTART_KO.md) · [공식 참고자료](docs/REFERENCES_KO.md)
 
 **기준 환경:** Ubuntu 22.04 LTS · Python 3.12 · LeRobot 0.7.0 · PiPER SDK 0.7.0a1 · CAN 1 Mbps × 4
 
-## 1. 처음 한 번 설치
+## 1. 설치
 
 ```bash
 sudo apt update
@@ -28,75 +28,129 @@ source .piper/activate.sh
 sudo python3 scripts/setup_can.py
 ```
 
-표시된 USB 어댑터를 실제 케이블 라벨과 대조해 배정한 뒤 PC를 재부팅합니다.
-같은 PC·같은 USB 연결에서는 반복하지 않습니다. 이 단계는 CAN 이름과 1 Mbps 설정을 저장합니다.
+USB 위치를 실제 케이블 라벨과 대조해 배정하고, 확인 질문에 `yes`를 입력한 뒤 PC를 재부팅합니다.
+같은 PC·같은 USB 연결에서는 반복하지 않습니다. CAN 이름과 1 Mbps 설정이 저장됩니다.
 
 | 연결 | 리더 | 팔로워 |
 | --- | --- | --- |
 | 왼쪽 | `can_leader1` | `can_follower1` |
 | 오른쪽 | `can_leader2` | `can_follower2` |
 
-## 2. 장비 설정 확인
+새 터미널에서는 아래 두 줄로 환경을 활성화합니다. 이후 명령은 이 저장소 폴더에서 실행합니다.
 
 ```bash
 cd ~/lerobot_robot_piper_bimanual
 source .piper/activate.sh
+```
+
+## 2. 장치 확인
+
+```bash
 ip -br link show type can
+ip -details link show type can
 lerobot-find-cameras opencv
 ```
 
-네 CAN이 `UP`인지 확인하고, 카메라 번호를 `configs/record.json`의
-`robot.cameras.front.index_or_path`에 입력합니다. 아래 파일은 **LeRobot이 직접 읽는 JSON 설정**입니다.
+네 CAN이 `UP`이고 `bitrate 1000000`인지 확인합니다.
+카메라는 검색 결과의 `Id`와 `outputs/captured_images/`의 이미지를 확인합니다.
+아래 수집 명령의 `index_or_path`를 해당 `Id`로 바꿉니다. 예제는 카메라 0번, 640 × 480, 30 FPS입니다.
 
-| 설정 파일 | 기본값 |
-| --- | --- |
-| [configs/teleop.json](configs/teleop.json) | 위 네 포트, 양팔 텔레옵, 30 FPS, 카메라 없음 |
-| [configs/record.json](configs/record.json) | 같은 양팔, 카메라 0번, 640 × 480, 30 FPS, 10개 에피소드 |
-| [configs/train_act.json](configs/train_act.json) | 수집한 `local_data/demo01`로 ACT 학습 |
+## 3. 양팔 텔레오퍼레이션
 
-장비에 맞춰 파일을 한 번 수정하면 됩니다. `--config_path`는 기본 LeRobot 옵션이며,
-개별 값은 `--robot.left_port=...`처럼 명령행에서 덮어쓸 수 있습니다.
-
-## 3. 텔레옵 → 수집 → 학습
-
-새 터미널에서는 저장소 폴더에서 `source .piper/activate.sh`를 먼저 실행합니다.
-리더와 팔로워의 시작 자세를 맞추고 작업 공간·하드웨어 정지 방법을 확인하십시오.
-
-**양팔 텔레옵**
+리더 1·팔로워 1, 리더 2·팔로워 2의 관절 자세와 그리퍼 폭을 맞춥니다.
+작업 공간을 비우고 하드웨어 정지 방법을 확인한 뒤 실행합니다.
 
 ```bash
-lerobot-teleoperate --config_path configs/teleop.json --robot.allow_motion=true
+lerobot-teleoperate \
+  --robot.type=bi_piper_v3_follower \
+  --robot.id=piper_bimanual \
+  --robot.left_port=can_follower1 \
+  --robot.right_port=can_follower2 \
+  --robot.allow_motion=true \
+  --teleop.type=bi_piper_v3_leader \
+  --teleop.id=piper_bimanual_leader \
+  --teleop.left_port=can_leader1 \
+  --teleop.right_port=can_leader2 \
+  --teleop.leader_input_mode=event_hold \
+  --teleop.connect_timeout_s=60 \
+  --fps=30
 ```
 
-두 쌍을 한 프로세스에서 실행합니다. 첫 입력을 기다리면 지지한 리더를 각각 조금 움직입니다.
+양팔을 한 프로세스에서 실행합니다. 첫 입력을 기다리면 지지한 리더를 각각 조금 움직입니다.
+왼쪽과 오른쪽 팔, 그리퍼가 해당 리더를 따르는지 확인합니다.
 
-**카메라와 양팔 데이터 수집**
+## 4. 카메라와 양팔 데이터 수집
+
+`--robot.cameras`에 카메라 설정을, `--dataset.*`에 저장 위치와 작업 조건을 입력합니다.
 
 ```bash
-lerobot-record --config_path configs/record.json --robot.allow_motion=true
+lerobot-record \
+  --robot.type=bi_piper_v3_follower \
+  --robot.id=piper_bimanual \
+  --robot.left_port=can_follower1 \
+  --robot.right_port=can_follower2 \
+  --robot.allow_motion=true \
+  --robot.command_timeout_action=pause \
+  --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
+  --teleop.type=bi_piper_v3_leader \
+  --teleop.id=piper_bimanual_leader \
+  --teleop.left_port=can_leader1 \
+  --teleop.right_port=can_leader2 \
+  --teleop.leader_input_mode=event_hold \
+  --teleop.connect_timeout_s=60 \
+  --dataset.repo_id=local/demo01 \
+  --dataset.root=local_data/demo01 \
+  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.fps=30 \
+  --dataset.num_episodes=10 \
+  --dataset.episode_time_s=20 \
+  --dataset.reset_time_s=10 \
+  --dataset.push_to_hub=false \
+  --dataset.no_stamp=true \
+  --dataset.streaming_encoding=true \
+  --dataset.encoder_threads=2 \
+  --play_sounds=false
 ```
 
-기본값은 30 FPS, 에피소드 20초 × 10개, 재정리 시간 10초입니다.
-`local_data/demo01`에 저장하며 자동 업로드하지 않습니다.
-**재정리 시간에도 텔레옵은 계속됩니다.** `n`은 다음 단계, `r`은 현재 에피소드 재수집,
-`q`는 수집 종료입니다. [이어서 수집과 설정 변경](docs/QUICKSTART_KO.md)을 참고하십시오.
+양팔 상태와 목표값 각각 14개, `front` 카메라 영상을 `local_data/demo01`에 함께 저장합니다.
+자동 업로드는 사용하지 않습니다. 장치 연결이 끝나면 바로 수집을 시작합니다.
 
-**ACT 학습**
+**재정리 시간에도 텔레옵은 계속됩니다.** `n`은 현재 수집 또는 재정리 단계를 끝내고,
+`r`은 현재 에피소드를 다시 수집하며, `q`는 수집을 마치고 저장합니다.
+추가 수집·새 작업·카메라 변경은 [운용 절차](docs/QUICKSTART_KO.md)를 참고하십시오.
+
+## 5. ACT 학습
+
+수집한 데이터의 위치와 사용할 정책을 지정합니다.
 
 ```bash
-lerobot-train --config_path configs/train_act.json
+lerobot-train \
+  --dataset.repo_id=local/demo01 \
+  --dataset.root=local_data/demo01 \
+  --dataset.video_backend=pyav \
+  --policy.type=act \
+  --policy.device=cpu \
+  --policy.push_to_hub=false \
+  --output_dir=outputs/train/demo01_act \
+  --batch_size=8 \
+  --num_workers=4 \
+  --steps=100000 \
+  --env_eval_freq=0 \
+  --trackio.enable=false
 ```
 
-기본값은 CPU입니다. [CUDA PyTorch를 준비한 GPU PC](docs/LINUX_STANDARD_KO.md#gpu-학습)에서는
-`--policy.device=cuda`를 추가합니다. 학습 출력은 `outputs/train/demo01_act`입니다.
+[CUDA 환경이 준비된 GPU PC](docs/LINUX_STANDARD_KO.md#gpu-학습)에서는 위 명령의
+`--policy.device=cpu`를 `--policy.device=cuda`로 바꿉니다.
+새 학습의 `--output_dir`에는 아직 존재하지 않는 폴더를 지정합니다.
+학습 명령은 로봇을 움직이지 않습니다.
 
 `--robot.allow_motion=true`는 실제 동작을 허용합니다. `Ctrl+C`는 프로그램을 종료하며,
 이미 전달된 목표 취소·토크 해제·자동 복귀를 수행하지 않습니다.
 
-## 더 보기
+## 추가 안내
 
-- [빠른 시작](docs/QUICKSTART_KO.md): 카메라, 수집 키, 이어서 수집, 데이터 위치
-- [일반 LeRobot 옵션 예제](docs/ADVANCED_USAGE_KO.md): 설정 파일 없이 `--robot.type`, `--teleop.type` 등 직접 지정
+- [운용 절차](docs/QUICKSTART_KO.md): 시작 자세, 수집 키, 추가 수집, 데이터 확인
+- [옵션과 추가 기능](docs/ADVANCED_USAGE_KO.md): 카메라 추가, 에피소드 재생, 학습한 정책 실행, 선택적 설정 파일 사용
 - [CAN 상세 설정](docs/CAN_SETUP_KO.md) · [수동 설치](docs/MANUAL_INSTALL_KO.md)
 - [데이터·장치 API](docs/DATA_AND_API.md) · [개발·검증](CONTRIBUTING.md) · [설치 기록](docs/INSTALLATION_RECORD_KO.md)
 

@@ -36,8 +36,10 @@ support or manufacturer certification.
 The device registrations are `piper_v3_leader`, `piper_v3_follower`,
 `bi_piper_v3_leader` and `bi_piper_v3_follower`. Users teleoperate with native
 `lerobot-teleoperate`, record with `lerobot-record`, train with `lerobot-train`,
-and execute with `lerobot-replay` or `lerobot-rollout`. Configuration files use
-the native `--config_path` format.
+and execute with `lerobot-replay` or `lerobot-rollout`. The primary examples pass
+`--robot.type`, `--teleop.type`, ports, cameras, dataset settings and policy
+options directly to those commands. Native `--config_path` files remain an
+optional way to store the same settings.
 
 ## Verification
 
