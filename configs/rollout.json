@@ -15,10 +15,10 @@
     }
   },
   "policy": {
-    "path": "outputs/train/demo01_act/checkpoints/last/pretrained_model"
+    "path": "outputs/train/bimanual_pick_place_act/checkpoints/last/pretrained_model"
   },
   "device": "cpu",
   "duration": 10,
-  "task": "양손으로 물체 옮기기",
+  "task": "Pick up the box with both arms and place it in the target area.",
   "return_to_initial_position": false
 }

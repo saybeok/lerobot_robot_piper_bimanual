@@ -109,9 +109,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
@@ -119,7 +119,7 @@ lerobot-record \
   --dataset.no_stamp=true
 ```
 
-양팔 상태와 목표값 각각 14개, `front` 카메라 영상을 `local_data/demo01`에 함께 저장합니다.
+양팔 상태와 목표값 각각 14개, `front` 카메라 영상을 `local_data/bimanual_pick_place`에 함께 저장합니다.
 수집 주기는 기본 30 FPS입니다. 자동 업로드는 사용하지 않으며, 장치 연결이 끝나면 바로 수집을 시작합니다.
 음성 안내는 기본으로 켜집니다. 종료 시 영상 인코딩과 저장이 끝나 터미널 프롬프트가 돌아올 때까지 기다립니다.
 
@@ -133,13 +133,13 @@ lerobot-record \
 
 ```bash
 lerobot-train \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
   --dataset.video_backend=pyav \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act
+  --output_dir=outputs/train/bimanual_pick_place_act
 ```
 
 [CUDA 환경이 준비된 GPU PC](docs/LINUX_STANDARD_KO.md#gpu-학습)에서는 위 명령의

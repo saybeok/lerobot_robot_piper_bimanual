@@ -23,9 +23,9 @@
     "connect_timeout_s": 60
   },
   "dataset": {
-    "repo_id": "local/demo01",
-    "root": "local_data/demo01",
-    "single_task": "양손으로 물체 옮기기",
+    "repo_id": "local/bimanual_pick_place",
+    "root": "local_data/bimanual_pick_place",
+    "single_task": "Pick up the box with both arms and place it in the target area.",
     "num_episodes": 10,
     "episode_time_s": 20,
     "reset_time_s": 10,

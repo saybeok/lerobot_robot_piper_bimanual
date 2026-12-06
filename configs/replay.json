@@ -6,8 +6,8 @@
     "allow_motion": false
   },
   "dataset": {
-    "repo_id": "local/demo01",
-    "root": "local_data/demo01",
+    "repo_id": "local/bimanual_pick_place",
+    "root": "local_data/bimanual_pick_place",
     "episode": 0
   }
 }

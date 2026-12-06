@@ -55,9 +55,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
@@ -90,9 +90,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.num_episodes=5 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
@@ -126,19 +126,19 @@ lerobot-find-cameras opencv
 
 ```bash
 lerobot-train \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
   --dataset.video_backend=pyav \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act
+  --output_dir=outputs/train/bimanual_pick_place_act
 ```
 
 CUDA가 준비된 학습 PC에서는 `--policy.device=cpu`를 `--policy.device=cuda`로 바꿉니다.
 기본 학습은 100,000단계이며 데이터와 학습 결과를 보고 조정합니다.
 프로세스 간 데이터 로딩이 제한된 환경은 `--num_workers=0`으로 실행할 수 있습니다.
-저장된 체크포인트는 `outputs/train/demo01_act/checkpoints/last/pretrained_model`에서 확인합니다.
+저장된 체크포인트는 `outputs/train/bimanual_pick_place_act/checkpoints/last/pretrained_model`에서 확인합니다.
 
 ## 저장한 에피소드 재생
 
@@ -150,12 +150,12 @@ lerobot-replay \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
   --dataset.episode=0
 ```
 
-위 명령은 `local_data/demo01`의 0번 에피소드를 재생합니다. 다른 에피소드는
+위 명령은 `local_data/bimanual_pick_place`의 0번 에피소드를 재생합니다. 다른 에피소드는
 `--dataset.episode=1`처럼 바꿉니다. 재생은 실제 팔로워를 움직이며 리더는 사용하지 않습니다.
 재생 속도는 저장된 데이터셋의 FPS를 따릅니다.
 데이터의 관절 단위(도), 그리퍼 단위(mm), 좌우 채널과 장비 구성이 일치해야 합니다.
@@ -172,10 +172,10 @@ lerobot-rollout \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
-  --policy.path=outputs/train/demo01_act/checkpoints/last/pretrained_model \
+  --policy.path=outputs/train/bimanual_pick_place_act/checkpoints/last/pretrained_model \
   --device=cpu \
   --duration=10 \
-  --task="양손으로 물체 옮기기" \
+  --task="Pick up the box with both arms and place it in the target area." \
   --return_to_initial_position=false
 ```
 

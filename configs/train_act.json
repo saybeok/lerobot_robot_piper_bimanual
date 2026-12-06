@@ -1,7 +1,7 @@
 {
   "dataset": {
-    "repo_id": "local/demo01",
-    "root": "local_data/demo01",
+    "repo_id": "local/bimanual_pick_place",
+    "root": "local_data/bimanual_pick_place",
     "video_backend": "pyav"
   },
   "policy": {
@@ -9,5 +9,5 @@
     "device": "cpu",
     "push_to_hub": false
   },
-  "output_dir": "outputs/train/demo01_act"
+  "output_dir": "outputs/train/bimanual_pick_place_act"
 }

@@ -79,9 +79,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
@@ -91,14 +91,17 @@ lerobot-record \
 
 | 수집 항목 | 설정값 |
 | --- | --- |
-| `--dataset.repo_id` | `local/demo01` |
-| `--dataset.root` | `local_data/demo01` |
-| `--dataset.single_task` | `양손으로 물체 옮기기` |
+| `--dataset.repo_id` | `local/bimanual_pick_place` |
+| `--dataset.root` | `local_data/bimanual_pick_place` |
+| `--dataset.single_task` | `Pick up the box with both arms and place it in the target area.` |
 | 수집 주기 | 기본 30 FPS |
 | `--dataset.num_episodes` | 10 |
 | `--dataset.episode_time_s` | 20초 |
 | `--dataset.reset_time_s` | 10초 |
 | `--dataset.push_to_hub` | `false` — 로컬 저장 |
+
+예제 작업 이름은 `bimanual_pick_place`이며, `single_task`에는 실제 수집할 동작을 영어 문장으로 적습니다.
+새 작업을 수집할 때는 데이터셋 이름·저장 폴더·작업 설명을 함께 바꿉니다.
 
 장치 연결 후 바로 수집합니다. Enter를 기다리지 않습니다.
 음성 안내는 기본으로 켜집니다. 소리를 끄거나 인코딩 방식을 조정하려면
@@ -125,9 +128,9 @@ lerobot-record \
 위 수집 명령에서 다음 세 옵션의 값을 바꿉니다. 아래는 **바꿀 인수**이며 단독 실행 명령이 아닙니다.
 
 ```bash
---dataset.repo_id=local/demo02 \
---dataset.root=local_data/demo02 \
---dataset.single_task="양손으로 상자 옮기기"
+--dataset.repo_id=local/bimanual_handover \
+--dataset.root=local_data/bimanual_handover \
+--dataset.single_task="Pass the block from the left gripper to the right gripper."
 ```
 
 `--dataset.num_episodes=20`처럼 수집 개수도 지정할 수 있습니다.
@@ -149,9 +152,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.num_episodes=5 \
   --dataset.episode_time_s=20 \
   --dataset.reset_time_s=10 \
@@ -165,28 +168,28 @@ lerobot-record \
 
 ## 5. 데이터 확인과 ACT 학습
 
-`local_data/demo01`의 `meta/`, `data/`, `videos/`를 확인합니다.
+`local_data/bimanual_pick_place`의 `meta/`, `data/`, `videos/`를 확인합니다.
 `observation.state`와 `action`은 각각 양팔 14개 값이며, `observation.images.front`에 영상이 저장됩니다.
 영상·동작·작업 설명이 맞는지 확인한 뒤 학습합니다.
 
 ```bash
 lerobot-train \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
   --dataset.video_backend=pyav \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act
+  --output_dir=outputs/train/bimanual_pick_place_act
 ```
 
 CUDA 환경이 준비되었다면 위 명령의 `--policy.device=cpu`를 `--policy.device=cuda`로 바꿉니다.
 기본 학습은 100,000단계이며 배치 크기는 8입니다.
-출력은 `outputs/train/demo01_act`이며, 학습은 로봇을 움직이지 않습니다.
+출력은 `outputs/train/bimanual_pick_place_act`이며, 학습은 로봇을 움직이지 않습니다.
 새 학습에는 아직 존재하지 않는 `--output_dir` 경로를 지정합니다. 이미 만들어진 폴더는 비어 있어도 사용할 수 없습니다.
 데이터셋을 바꾸면 `--dataset.repo_id`와 `--dataset.root`도 수집할 때의 값에 맞춥니다.
 
-체크포인트는 `outputs/train/demo01_act/checkpoints/last/pretrained_model`에서 확인합니다.
+체크포인트는 `outputs/train/bimanual_pick_place_act/checkpoints/last/pretrained_model`에서 확인합니다.
 
 ## 문제 해결
 

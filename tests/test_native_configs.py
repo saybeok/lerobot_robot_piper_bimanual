@@ -70,12 +70,12 @@ def test_native_train_config_reads_native_recording_without_cloud_upload():
     config = TrainPipelineConfig.from_pretrained(CONFIGS / "train_act.json", cli_args=[])
     record = draccus.parse(RecordConfig, config_path=CONFIGS / "record.json", args=[])
     assert isinstance(config.policy, ACTConfig)
-    assert config.dataset.repo_id == record.dataset.repo_id == "local/demo01"
-    assert Path(config.dataset.root) == Path(record.dataset.root) == Path("local_data/demo01")
+    assert config.dataset.repo_id == record.dataset.repo_id == "local/bimanual_pick_place"
+    assert Path(config.dataset.root) == Path(record.dataset.root) == Path("local_data/bimanual_pick_place")
     assert config.policy.device == "cpu"
     assert config.policy.push_to_hub is False
     assert config.dataset.video_backend == "pyav"
-    assert config.output_dir == Path("outputs/train/demo01_act")
+    assert config.output_dir == Path("outputs/train/bimanual_pick_place_act")
     assert config.trackio.enable is False
 
 
@@ -85,5 +85,5 @@ def test_native_replay_keeps_motion_explicit_and_uses_default_fault_policy():
     assert config.robot.allow_motion is False
     assert config.robot.command_timeout_action == "fault"
     assert config.robot.cameras == {}
-    assert config.dataset.repo_id == "local/demo01"
+    assert config.dataset.repo_id == "local/bimanual_pick_place"
     assert config.dataset.episode == 0

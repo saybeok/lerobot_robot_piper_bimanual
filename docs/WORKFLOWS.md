@@ -57,9 +57,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.fps=30 \
   --dataset.num_episodes=10 \
   --dataset.episode_time_s=20 \
@@ -72,7 +72,7 @@ lerobot-record \
 ```
 
 Recording combines both arms' 14D actions and state with camera frames in one
-LeRobotDataset. This example uses `local/demo01`, `local_data/demo01`, 30 FPS,
+LeRobotDataset. This example uses `local/bimanual_pick_place`, `local_data/bimanual_pick_place`, 30 FPS,
 20-second episodes and 10-second reset intervals. Upload is disabled. During the
 recorder's reset phase, **teleoperation stays active** without saving frames.
 Use `n` to advance, `r` to re-record the current episode and `q` to finish saving
@@ -110,9 +110,9 @@ lerobot-record \
   --teleop.right_port=can_leader2 \
   --teleop.leader_input_mode=event_hold \
   --teleop.connect_timeout_s=60 \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
-  --dataset.single_task="양손으로 물체 옮기기" \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
+  --dataset.single_task="Pick up the box with both arms and place it in the target area." \
   --dataset.fps=30 \
   --dataset.num_episodes=5 \
   --dataset.episode_time_s=20 \
@@ -135,13 +135,13 @@ dataset without connecting to hardware.
 
 ```bash
 lerobot-train \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
   --dataset.video_backend=pyav \
   --policy.type=act \
   --policy.device=cpu \
   --policy.push_to_hub=false \
-  --output_dir=outputs/train/demo01_act \
+  --output_dir=outputs/train/bimanual_pick_place_act \
   --batch_size=8 \
   --num_workers=4 \
   --steps=100000 \
@@ -153,7 +153,7 @@ For a training machine with CUDA, replace `--policy.device=cpu` with
 `--policy.device=cuda`. Adjust the training steps after inspecting the data and
 results. If subprocess data loading is unavailable, set `--num_workers=0`.
 The final checkpoint is saved under
-`outputs/train/demo01_act/checkpoints/last/pretrained_model`.
+`outputs/train/bimanual_pick_place_act/checkpoints/last/pretrained_model`.
 
 ## Replay a recorded episode
 
@@ -168,8 +168,8 @@ lerobot-replay \
   --robot.left_port=can_follower1 \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
-  --dataset.repo_id=local/demo01 \
-  --dataset.root=local_data/demo01 \
+  --dataset.repo_id=local/bimanual_pick_place \
+  --dataset.root=local_data/bimanual_pick_place \
   --dataset.episode=0 \
   --dataset.fps=30 \
   --play_sounds=false
@@ -191,13 +191,13 @@ lerobot-rollout \
   --robot.right_port=can_follower2 \
   --robot.allow_motion=true \
   --robot.cameras='{"front":{"type":"opencv","index_or_path":0,"width":640,"height":480,"fps":30}}' \
-  --policy.path=outputs/train/demo01_act/checkpoints/last/pretrained_model \
+  --policy.path=outputs/train/bimanual_pick_place_act/checkpoints/last/pretrained_model \
   --strategy.type=base \
   --inference.type=sync \
   --device=cpu \
   --fps=30 \
   --duration=10 \
-  --task="양손으로 물체 옮기기" \
+  --task="Pick up the box with both arms and place it in the target area." \
   --return_to_initial_position=false \
   --play_sounds=false
 ```

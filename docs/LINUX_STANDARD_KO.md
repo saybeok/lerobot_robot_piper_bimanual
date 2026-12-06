@@ -96,7 +96,7 @@ lerobot-teleoperate --robot.type=bi_piper_v3_follower --teleop.type=bi_piper_v3_
 
 설치 확인이 끝나면 [양팔 텔레오퍼레이션](QUICKSTART_KO.md#2-양팔-텔레오퍼레이션)으로 동작을 확인합니다.
 영상 수집용 카메라 설정과 데이터 수집은 그다음에 진행합니다.
-예제 데이터는 `local_data/demo01`, 학습 결과는 `outputs/train/demo01_act`에 저장합니다.
+예제 데이터는 `local_data/bimanual_pick_place`, 학습 결과는 `outputs/train/bimanual_pick_place_act`에 저장합니다.
 상대 경로는 **명령을 실행하는 저장소 폴더 기준**입니다.
 
 ## GPU 학습
